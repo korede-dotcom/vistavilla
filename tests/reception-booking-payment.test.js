@@ -1,8 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const {Op}=require('sequelize');
 
 let writes=[];
+let reservations=[];
 const transaction={};
 function stub(name,exports){
  const filename=require.resolve(name);
@@ -18,8 +20,13 @@ stub('../middleware/checkAuthCookie',next);
 stub('../repos/cloudinary',{idsParser:next});
 stub('../repos/PricingConfig-repo',{getPriceForCategory:async()=>({price:50000})});
 stub('../models/Room',{findOne:async()=>({number_of_guests:2})});
-stub('../models/RoomNumbers',{});
-stub('../models/HotelBooking',{findAll:async()=>[],create:async(...args)=>save('booking',...args)});
+stub('../models/RoomNumbers',{findOne:async()=>({_id:1,category_id:'1',room_number:'101',room_name:'Cardiff 1',status:true})});
+stub('../models/HotelBooking',{
+ findAll:async({where})=>reservations.filter(row=>where[Op.or].some(identity=>
+  Object.entries(identity).every(([field,value])=>row[field]===value)
+ )&&row.start<where.start[Op.lt]&&row.end>where.end[Op.gt]),
+ create:async(...args)=>save('booking',...args)
+});
 stub('../models/PartPayment',{create:async(...args)=>save('ledger',...args)});
 stub('../models/PaymentHistory',{create:async(...args)=>save('payment',...args)});
 stub('../utils/sendEmail',()=>{});
@@ -58,4 +65,25 @@ test('a full amount settles the booking and excessive payments leave no records'
  writes=[];
  const overpaid=await book({amount_paid:'5000051'});
  assert.equal(overpaid.http,400);assert.equal(writes.length,0);
+});
+test('reception can record a two-night future stay between checkout and the next arrival',async()=>{
+ const reservation=(reference_id,room_id,start,end)=>({
+  reference_id,room_id,category_id:'1',room_number:'101',start:new Date(start),end:new Date(end)
+ });
+ reservations=[
+  reservation('DEPARTURE',1,'2099-12-02T12:00:00+01:00','2099-12-03T14:00:00+01:00'),
+  reservation('NEXT',1,'2099-12-06T12:00:00+01:00','2099-12-07T12:00:00+01:00'),
+  reservation('OTHER-ROOM',2,'2099-12-03T12:00:00+01:00','2099-12-05T12:00:00+01:00')
+ ];
+ writes=[];
+ const result=await book({start:'2099-12-03',end:'2099-12-05',is_part_payment:'false'});
+ assert.equal(result.status,true);
+ assert.equal(writes[0].data.night,2);
+ assert.equal(writes[0].data.checked_in,false);
+ assert.equal(writes[0].data.start.toISOString(),'2099-12-03T11:00:00.000Z');
+ writes=[];
+ const overlap=await book({start:'2099-12-05',end:'2099-12-07'});
+ assert.equal(overlap.reference_id,'NEXT');
+ assert.match(overlap.message,/2099-12-06.*2099-12-07/);
+ assert.equal(writes.length,0);
 });

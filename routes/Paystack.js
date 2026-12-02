@@ -5,7 +5,7 @@ const expressAsyncHandler = require("express-async-handler");
 const HotelBooking = require("../models/HotelBooking");
 const moment = require('moment');
 const RoomNumber = require("../models/RoomNumbers");
-const {Sequelize,Op} = require('sequelize');
+const findBookingConflict = require('../services/findBookingConflict');
 const SendEmail = require("../utils/sendEmail");
 const checkAuthCookie = require("../middleware/checkAuthCookie");
 const PartPayment = require("../models/PartPayment");
@@ -58,25 +58,16 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
   Object.assign(req.body,{is_backdated:dateState.is_backdated,backdated_reason:dateState.backdated_reason});
 
   const bookingWindow=require('../utils/stayWindow').windowFor(start,end);
-  const bookedRooms=await require('../services/findBookingConflict')({category_id,room_number},bookingWindow);
-
-// if (bookedRooms > 0) {
-//   return res.json({
-//     message: "Start date cannot be in the past. Please select a valid date.",
-//     status: false
-// });
-// }
-if (bookedRooms) {
-  return res.json({
-    message: `Room ${room_number} has a booking that overlaps your selected nights (reference ${bookedRooms.reference_id}). Please choose different dates or another room.`,
-    reference_id: bookedRooms.dataValues.reference_id,
-    status: false
-  });
-}
-
-
-console.log(bookedRooms);
-  console.log("🚀 ~ routes.post ~ availableRoomDetails:", bookedRooms)
+  const room = await RoomNumber.findOne({where:{category_id,room_number}});
+  if (!room) return res.status(400).json({status:false,message:'Room not found.'});
+  const conflict = await findBookingConflict(room,bookingWindow);
+  if (conflict) {
+    return res.json({
+      message:findBookingConflict.message(room,conflict),
+      reference_id:conflict.reference_id,
+      status:false
+    });
+  }
 
   
   function parseDate(dateStr) {

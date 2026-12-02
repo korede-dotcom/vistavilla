@@ -8,7 +8,7 @@ stub('../config/connectDB',{transaction:async fn=>{
 }});
 stub('../models/RoomNumbers',{findOne:async options=>{
  assert.equal(options.lock,'UPDATE');const previous=queue;queue=new Promise(resolve=>{releaseLock=resolve;});const unlock=releaseLock;
- await previous;options.transaction.release=unlock;return {_id:1,room_number:'01',is_retained:retained};
+ await previous;options.transaction.release=unlock;return {_id:1,category_id:1,room_number:'01',is_retained:retained};
 }});
 stub('../models/HotelBooking',{findAll:async({where})=>{
  assert.ok(where[Op.or]);return booked?[{id:1,start:new Date('2026-11-14T12:00:00+01:00'),end:new Date('2026-11-16T12:00:00+01:00')}]:[];
@@ -18,7 +18,7 @@ test('simultaneous reservations lock the same room and recheck availability befo
  const save=async(room,transaction)=>{assert.equal(room._id,1);assert.ok(transaction);await new Promise(resolve=>setImmediate(resolve));booked=true;return {id:1};};
  const results=await Promise.allSettled([reserve(1,'01',window,save),reserve(1,'01',window,save)]);
  assert.equal(results.filter(row=>row.status==='fulfilled').length,1);
- assert.match(results.find(row=>row.status==='rejected').reason.message,/just been booked/);
+ assert.match(results.find(row=>row.status==='rejected').reason.message,/has a reservation/);
 });
 test('retained rooms cannot be reserved',async()=>{
  booked=false;retained=true;let saved=false;
