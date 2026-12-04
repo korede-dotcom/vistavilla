@@ -179,6 +179,7 @@
 	});
 	</script>
 
+<script src="/js/room-image-compression.js?v=1"></script>
 <script>
 	document.getElementById('roomCategoryForm').addEventListener('submit', async function(event) {
 		event.preventDefault();
@@ -231,11 +232,11 @@
 		// Upload each image to Cloudinary and collect the URLs
 		for (const file of files) {
 			const imageData = new FormData();
-			imageData.append('file', file);
 			imageData.append('upload_preset', 'wishmewell'); // Replace with your actual Cloudinary upload preset
 			imageData.append('folder', 'wishmewell'); // Your folder name
 	
 			try {
+				imageData.append('file', await window.compressRoomImage(file));
 				const cloudinaryResponse = await fetch(`https://api.cloudinary.com/v1_1/bada/image/upload`, {
 					method: 'POST',
 					body: imageData

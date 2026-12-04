@@ -184,7 +184,7 @@
 										<input type="file" class="form-control" id="roomImageInput" accept="image/*" multiple>
 										<small class="form-text text-muted">Photos are published for this room and the website gallery. Select up to 10 images.</small>
 									</div>
-									<button type="button" class="btn btn-primary" onclick="uploadRoomImages()">
+									<button type="button" class="btn btn-primary" onclick="uploadRoomImages(this)">
 										<i class="fas fa-cloud-upload-alt"></i> Upload Images
 									</button>
 								</div>
@@ -252,6 +252,7 @@
 		</div>
 	</div>
 
+<script src="/js/room-image-compression.js?v=1"></script>
 <script>
 function openRetainModal(roomId, roomName, roomNumber) {
 	document.getElementById('retain_room_id').value = roomId;
@@ -432,10 +433,10 @@ async function loadRoomImages(roomId) {
 	}
 }
 
-async function uploadRoomImages() {
+async function uploadRoomImages(button) {
 	const roomId = document.getElementById('imageModalRoomId').value;
 	const fileInput = document.getElementById('roomImageInput');
-	const files = fileInput.files;
+	const files = Array.from(fileInput.files);
 
 	if (files.length === 0) {
 		Toastify({
@@ -448,12 +449,13 @@ async function uploadRoomImages() {
 		return;
 	}
 
-	const formData = new FormData();
-	for (let i = 0; i < files.length; i++) {
-		formData.append('image', files[i]);
-	}
-
+	button.disabled = true;
 	try {
+		const formData = new FormData();
+		for (const file of files) {
+			formData.append('image', await window.compressRoomImage(file));
+		}
+
 		const response = await fetch(`/portal/room-images?room_id=${roomId}`, {
 			method: 'POST',
 			body: formData
@@ -486,6 +488,8 @@ async function uploadRoomImages() {
 			position: "right",
 			style: { background: "#dc3545" }
 		}).showToast();
+	} finally {
+		button.disabled = false;
 	}
 }
 

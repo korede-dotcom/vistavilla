@@ -466,53 +466,12 @@
 <script src="/portal/assets/js/bootstrap-datetimepicker.min.js"></script>
 <script src="/portal/assets/js/script.js"></script>
 
+<script src="/js/room-image-compression.js?v=1"></script>
 <script>
 // Global variables
 let newImagesToUpload = [];
 let deletedImages = [];
 const categoryId = new URLSearchParams(window.location.search).get('id');
-
-// Image compression function
-async function compressImage(file, maxWidth = 3840, maxHeight = 3840, quality = 0.95) {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width;
-                let height = img.height;
-
-                // Calculate new dimensions
-                if (width > height) {
-                    if (width > maxWidth) {
-                        height *= maxWidth / width;
-                        width = maxWidth;
-                    }
-                } else {
-                    if (height > maxHeight) {
-                        width *= maxHeight / height;
-                        height = maxHeight;
-                    }
-                }
-
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-
-                canvas.toBlob((blob) => {
-                    resolve(new File([blob], file.name, {
-                        type: 'image/jpeg',
-                        lastModified: Date.now()
-                    }));
-                }, 'image/jpeg', quality);
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-}
 
 // View image in modal
 function viewImage(url) {
@@ -604,14 +563,12 @@ async function updateCategoryImages() {
 }
 
 // Handle file selection
-document.getElementById('imageInput').addEventListener('change', async function(e) {
+document.getElementById('imageInput').addEventListener('change', function(e) {
     const files = Array.from(e.target.files);
     const previewContainer = document.getElementById('previewContainer');
 
     for (const file of files) {
-        // Compress image
-        const compressedFile = await compressImage(file);
-        newImagesToUpload.push(compressedFile);
+        newImagesToUpload.push(file);
 
         // Create preview
         const reader = new FileReader();
@@ -620,13 +577,18 @@ document.getElementById('imageInput').addEventListener('change', async function(
             previewItem.className = 'preview-item';
             previewItem.innerHTML = `
                 <img src="${e.target.result}" alt="Preview">
-                <button type="button" class="preview-remove" onclick="removePreview(this, ${newImagesToUpload.length - 1})">
+                <button type="button" class="preview-remove">
                     <i class="fas fa-times"></i>
                 </button>
             `;
+            const removeButton = previewItem.querySelector('.preview-remove');
+            removeButton.addEventListener('click', () => {
+                newImagesToUpload.splice(newImagesToUpload.indexOf(file), 1);
+                previewItem.remove();
+            });
             previewContainer.appendChild(previewItem);
         };
-        reader.readAsDataURL(compressedFile);
+        reader.readAsDataURL(file);
     }
 
     Toastify({
@@ -637,12 +599,6 @@ document.getElementById('imageInput').addEventListener('change', async function(
         style: { background: "#28a745" }
     }).showToast();
 });
-
-// Remove preview
-function removePreview(button, index) {
-    newImagesToUpload.splice(index, 1);
-    button.closest('.preview-item').remove();
-}
 
 // Drag and drop
 const uploadArea = document.getElementById('uploadArea');
@@ -723,7 +679,7 @@ document.getElementById('roomCategoryForm').addEventListener('submit', async fun
             for (let i = 0; i < newImagesToUpload.length; i++) {
                 const file = newImagesToUpload[i];
                 const imageFormData = new FormData();
-                imageFormData.append('image', file);
+                imageFormData.append('image', await window.compressRoomImage(file));
 
                 console.log(`📤 Uploading image ${i + 1}/${newImagesToUpload.length}...`);
 
