@@ -89,7 +89,15 @@
 														</button>
 													<% } %>
 												</td>
-												<td class="text-right"><% if (roleName === 'hotel receptionist') { %><button class="btn btn-sm btn-primary" onclick="openImageModal(<%= result.id %>, 'Room', '<%= result.room_number %>')">Edit Room & Photos</button><% } %>
+												<td class="text-right">
+													<% if (roleName === 'hotel receptionist') { %>
+														<button class="btn btn-sm btn-primary" onclick="openImageModal(<%= result.id %>, 'Room', '<%= result.room_number %>')">Edit Room & Photos</button>
+														<% if (result.is_retained) { %>
+															<button type="button" class="btn btn-sm btn-outline-secondary" data-room-name="<%= result.room_name %>" onclick="releaseRoom(<%= result.id %>, this.dataset.roomName)">
+																<i class="fas fa-unlock m-r-5"></i> Release Retention
+															</button>
+														<% } %>
+													<% } %>
 													<% if (roleName === 'ceo' || roleName === "hotelmanager") { %>
 													<div class="dropdown dropdown-action">
 														<a href="#" class="action-icon dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
