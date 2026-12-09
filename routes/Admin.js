@@ -1596,6 +1596,13 @@ routes.post("/room/retain", checkAuthCookie, expressAsyncHandler(async (req, res
 }));
 
 routes.post("/room/release", checkAuthCookie, expressAsyncHandler(async (req, res) => {
+  if (!['ceo', 'hotelmanager', 'hotel receptionist'].includes(req.user.roleName)) {
+    return res.status(403).json({
+      status: false,
+      message: "Hotel staff access required."
+    });
+  }
+
   const { room_id } = req.body;
 
   if (!room_id) {
