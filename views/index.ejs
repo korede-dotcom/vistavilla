@@ -525,7 +525,6 @@ line-height: 1;
     </div>
   </section>
 
-<%- include('partials/room-list', { collection: pkgs }) %>
   <!-- Room Categories Section (NEW) -->
   <section class="luxury-categories-section">
     <div class="luxury-categories-container">
@@ -602,9 +601,9 @@ line-height: 1;
         <% } %>
       </div>
 
-      <% if (pkgs && pkgs.length > 6) { %>
+      <% if (pkgs && pkgs.length) { %>
         <div class="luxury-view-all">
-          <a href="/rooms" class="luxury-view-all-btn">
+          <a href="/rooms?view=all#room-filters" class="luxury-view-all-btn">
             <span>View All Rooms</span>
             <i class="fas fa-arrow-right"></i>
           </a>

@@ -94,7 +94,7 @@ const showRoom = asynchandler(async (req,res) => { res.render('show', {images:(a
 const clientHotelRoom = asynchandler(async (req,res) => {
     res.set('Cache-Control','no-store, max-age=0');
     const siteStats = await require('../services/siteStats')();
-    const pkgs = await publicPhotos.attachCategories(await hotelConfigRepository.roomCategorys(), true)
+    const pkgs = await publicPhotos.attachCategories(await hotelConfigRepository.roomCategorys())
     const currentTime = moment().format('YYYY-MM-DD HH:mm:ss'); // Ensure correct format
 
     const activeMarquees = await Marque.findOne({

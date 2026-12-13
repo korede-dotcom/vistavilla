@@ -94,16 +94,19 @@ margin-inline: 10px;
 	</section>
 
 	<!-- Filter Section -->
-	<%- include('partials/room-list', { collection: categories }) %>
-<section class="luxury-rooms-filter-section">
+	<section id="room-filters" class="luxury-rooms-filter-section">
 		<div class="luxury-rooms-filter-container">
 			<div class="luxury-rooms-filter-header">
 				<div class="luxury-rooms-count">
-					<h3><i class="fas fa-bed"></i> <span id="roomCount"><%= categories.length %></span> Room Categories</h3>
+					<h3><i class="fas fa-bed"></i> <span id="roomCount"><%= categories.length %></span> <span id="roomLabel">Room Categories</span></h3>
 					<p><i class="fas fa-search"></i> Find your perfect accommodation</p>
 				</div>
 				<div class="luxury-rooms-filter-controls">
-					<button class="luxury-filter-btn active" data-filter="all">
+					<button class="luxury-filter-btn active" data-filter="categories" aria-pressed="true">
+            <i class="fas fa-layer-group"></i>
+            <span>Categories</span>
+          </button>
+          <button class="luxury-filter-btn" data-filter="all">
 						<i class="fas fa-th"></i>
 						<span>All</span>
 					</button>
@@ -120,6 +123,12 @@ margin-inline: 10px;
 		</div>
 	</section>
 
+  <div id="individual-rooms" hidden>
+    <%- include('partials/room-list', { collection: categories }) %>
+    <% if (!categories.some(category => category.rooms?.length)) { %>
+      <p class="luxury-rooms-empty-state">No rooms listed yet.</p>
+    <% } %>
+  </div>
   <!-- Rooms Grid Section -->
   <section class="luxury-rooms-grid-section">
     <div class="luxury-rooms-grid-container">
@@ -264,29 +273,31 @@ margin-inline: 10px;
       const filterBtns = document.querySelectorAll('.luxury-filter-btn');
       const roomCards = document.querySelectorAll('.luxury-room-card-wrapper');
 
-      filterBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-          const filter = this.getAttribute('data-filter');
-
-          // Update active button
-          filterBtns.forEach(b => b.classList.remove('active'));
-          this.classList.add('active');
-
-          // Filter rooms
-          let visibleCount = 0;
-          roomCards.forEach(card => {
-            if (filter === 'all' || card.getAttribute('data-category') === filter) {
-              card.style.display = 'block';
-              visibleCount++;
-            } else {
-              card.style.display = 'none';
-            }
-          });
-
-          // Update count
-          document.getElementById('roomCount').textContent = visibleCount;
+      const individualRooms = document.getElementById('individual-rooms');
+      const categoryGrid = document.querySelector('.luxury-rooms-grid-section');
+      function showView(filter) {
+        const all = filter === 'all';
+        individualRooms.hidden = !all;
+        categoryGrid.hidden = all;
+        filterBtns.forEach(button => {
+          const active = button.dataset.filter === filter;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
         });
-      });
+        let count = 0;
+        roomCards.forEach(card => {
+          const visible = filter === 'categories' || card.dataset.category === filter;
+          card.hidden = !visible;
+          if (visible) count++;
+        });
+        if (all) count = individualRooms.querySelectorAll('article').length;
+        document.getElementById('roomCount').textContent = count;
+        document.getElementById('roomLabel').textContent = all
+          ? (count === 1 ? 'Room' : 'Rooms')
+          : (count === 1 ? 'Room Category' : 'Room Categories');
+      }
+      filterBtns.forEach(button => button.addEventListener('click', () => showView(button.dataset.filter)));
+      showView(new URLSearchParams(location.search).get('view') === 'all' ? 'all' : 'categories');
 
       // Scroll animation for hero
       const heroScroll = document.querySelector('.luxury-rooms-hero-scroll');
