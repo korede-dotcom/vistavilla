@@ -189,16 +189,18 @@
 								</div>
 								<div class="card-body">
 									<div class="form-group">
-										<input type="file" class="form-control" id="roomImageInput" accept="image/*" multiple>
-										<small class="form-text text-muted">Photos are published for this room and the website gallery. Select up to 10 images.</small>
+										<input type="file" class="form-control" id="roomImageInput" onchange="previewRoomPhotos(this)" accept="image/jpeg,image/png,image/webp" multiple>
+										<small class="form-text text-muted">Photos are published for this room and the website gallery. Choose up to 10 JPEG, PNG or WebP photos (10 MB each).</small>
 									</div>
+                                    <div id="pendingRoomPhotos" class="d-flex flex-wrap mb-2"></div>
 									<button type="button" class="btn btn-primary" onclick="uploadRoomImages(this)">
-										<i class="fas fa-cloud-upload-alt"></i> Upload Images
+										<i class="fas fa-cloud-upload-alt"></i> Upload &amp; publish photos
 									</button>
 								</div>
 							</div>
 
-							<!-- Gallery Section -->
+							<p id="photoMessage" role="status" aria-live="polite"></p>
+                            <!-- Gallery Section -->
 							<div class="card">
 								<div class="card-header bg-light">
 									<h6 class="mb-0"><i class="fas fa-images"></i> Published Room Photos</h6>
@@ -377,6 +379,10 @@ async function releaseRoom(roomId, roomName) {
 
 async function openImageModal(roomId, roomName, roomNumber) {
 	document.getElementById('imageModalRoomId').value = roomId;
+    document.getElementById('roomImageInput').value = '';
+    previewRoomPhotos(document.getElementById('roomImageInput'));
+    roomPhotos = [];
+    photoSession++;
 	document.getElementById('imageModalTitle').innerText = `Edit Room & Photos`;
 	document.getElementById('imageGallery').innerHTML = '<p class="text-center">Loading images...</p>';
 
@@ -412,136 +418,8 @@ document.getElementById('roomDetailsForm').addEventListener('submit',async funct
  }catch(error){message.textContent=error.message;button.disabled=false;}
 });
 
-async function loadRoomImages(roomId) {
-	try {
-		const response = await fetch(`/portal/room-images?room_id=${roomId}`);
-		const result = await window.portalResponseJSON(response);
-
-		const gallery = document.getElementById('imageGallery');
-
-		if (result.status && result.data.images.length > 0) {
-			gallery.innerHTML = result.data.images.map(img => `
-				<div class="col-md-3 mb-3">
-					<div class="card">
-						<img src="${img.url}" class="card-img-top" alt="Room Image" style="height: 150px; object-fit: cover;">
-						<div class="card-body p-2 text-center">
-							<button class="btn btn-sm btn-danger" onclick="deleteRoomImage(${img._id}, ${roomId})">
-								<i class="fas fa-trash"></i> Delete
-							</button>
-						</div>
-					</div>
-				</div>
-			`).join('');
-		} else {
-			gallery.innerHTML = '<p class="text-center text-muted">No images uploaded yet</p>';
-		}
-	} catch (error) {
-		console.error('Error loading images:', error);
-		document.getElementById('imageGallery').innerHTML = '<p class="text-center text-danger">Error loading images</p>';
-	}
-}
-
-async function uploadRoomImages(button) {
-	const roomId = document.getElementById('imageModalRoomId').value;
-	const fileInput = document.getElementById('roomImageInput');
-	const files = Array.from(fileInput.files);
-
-	if (files.length === 0) {
-		Toastify({
-			text: "Please select at least one image",
-			duration: 3000,
-			gravity: "top",
-			position: "right",
-			style: { background: "#dc3545" }
-		}).showToast();
-		return;
-	}
-
-	button.disabled = true;
-	try {
-		const formData = new FormData();
-		for (const file of files) {
-			formData.append('image', await window.compressRoomImage(file));
-		}
-
-		const response = await fetch(`/portal/room-images?room_id=${roomId}`, {
-			method: 'POST',
-			body: formData
-		});
-
-		const result = await window.portalResponseJSON(response);
-
-		if (result.status) {
-			Toastify({
-				text: "Images uploaded successfully!",
-				duration: 3000,
-				gravity: "top",
-				position: "right",
-				style: { background: "#28a745" }
-			}).showToast();
-
-			// Clear file input
-			fileInput.value = '';
-
-			// Reload images
-			loadRoomImages(roomId);
-		} else {
-			throw new Error(result.message || 'Upload failed');
-		}
-	} catch (error) {
-		Toastify({
-			text: "Error: " + error.message,
-			duration: 3000,
-			gravity: "top",
-			position: "right",
-			style: { background: "#dc3545" }
-		}).showToast();
-	} finally {
-		button.disabled = false;
-	}
-}
-
-async function deleteRoomImage(imageId, roomId) {
-	if (!confirm('Delete this photo permanently from Cloudinary and the website, including any other room or category using it?')) {
-		return;
-	}
-
-	try {
-		const response = await fetch('/portal/room-images?room_id='+encodeURIComponent(roomId), {
-			method: 'DELETE',
-			headers: {
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({ image_id: imageId, room_id: roomId })
-		});
-
-		const result = await window.portalResponseJSON(response);
-
-		if (result.status) {
-			Toastify({
-				text: "Image deleted successfully!",
-				duration: 3000,
-				gravity: "top",
-				position: "right",
-				style: { background: "#28a745" }
-			}).showToast();
-
-			// Reload images
-			loadRoomImages(roomId);
-		} else {
-			throw new Error(result.message || 'Delete failed');
-		}
-	} catch (error) {
-		Toastify({
-			text: "Error: " + error.message,
-			duration: 3000,
-			gravity: "top",
-			position: "right",
-			style: { background: "#dc3545" }
-		}).showToast();
-	}
-}
 </script>
+<script src="/js/room-photo-editor.js?v=1"></script>
 
 	<script data-cfasync="false" src="../../../cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
 	<script src="/portal/assets/js/jquery-3.5.1.min.js"></script>

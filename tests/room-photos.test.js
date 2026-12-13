@@ -62,7 +62,7 @@ const router=require('../routes/RoomImages');
 function request(method, query={room_id:'11'}, body={}) {
  return new Promise((resolve,reject)=>{
   const req={method,url:'/',query,body,headers:{}};
-  const res={statusCode:200,status(code){this.statusCode=code;return this;},json(data){resolve({status:this.statusCode,data});}};
+  const res={set(){return this;},statusCode:200,status(code){this.statusCode=code;return this;},json(data){resolve({status:this.statusCode,data});}};
   router.handle(req,res,error=>reject(error||Error('No response')));
  });
 }
@@ -84,4 +84,48 @@ test('public room listings keep gallery photos separate from category images', a
  const [category]=await photos.attachCategories([{_id:1,picture:[url('images/lobby')]}],true);
  assert.equal(category.rooms.length,1);
  assert.deepEqual(category.rooms[0].photos,[url('images/rooms/11/front')]);
+});
+
+test('published uploads survive reopening and appear in the public room list',async t=>{
+ const saved=[];
+ const original={...model};
+ t.after(()=>Object.assign(model,original));
+ model.bulkCreate=async rows=>rows.map(row=>{
+  const image={...row,_id:100+saved.length};
+  saved.push(image);
+  return image;
+ });
+ model.findAll=async ({where})=>{
+  assert.equal(where.for,'hotelroom');
+  if(!where.status) assert.equal(where.room_id,11);
+  return saved;
+ };
+ const upload=await request('POST');
+ assert.equal(upload.status,200);
+ assert.deepEqual((await request('GET')).data.data.images,upload.data.data.images);
+ const [category]=await photos.attachCategories([{_id:1}],true);
+ assert.deepEqual(category.rooms[0].photos,[url('images/rooms/11/new')]);
+});
+
+test('a delayed empty gallery cannot erase a published photo, even without Toastify',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const element=()=>({children:[],style:{},append(...nodes){this.children.push(...nodes);},replaceChildren(){this.children=[];}});
+ const nodes={pendingRoomPhotos:element(),imageGallery:element(),imageModalRoomId:{value:'11'},photoMessage:element(),roomImageInput:{files:[{size:25}]}};
+ let finish;
+ const pending=new Promise(resolve=>{finish=resolve;});
+ const response=images=>({ok:true,status:true,data:{images}});
+ const photo={_id:99,url:url('images/rooms/11/new')};
+ const context=vm.createContext({
+  window:{portalResponseJSON:async result=>result,compressRoomImage:async file=>file},
+  document:{getElementById:id=>nodes[id],createElement:element},
+  URL:{createObjectURL:()=>"blob:preview"},FormData:class{append(){}},
+  fetch:async(path,options)=>options.method==='POST'?response([photo]):pending
+ });
+ vm.runInContext(fs.readFileSync('views/js/room-photo-editor.js','utf8'),context);
+ const loading=context.loadRoomImages(11);
+ await context.uploadRoomImages({});
+ assert.equal(nodes.photoMessage.textContent,'1 photo published.');
+ finish(response([]));
+ await loading;
+ assert.equal(nodes.imageGallery.children[0].children[0].src,photo.url);
 });
