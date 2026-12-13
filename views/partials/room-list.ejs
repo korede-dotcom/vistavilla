@@ -7,6 +7,8 @@
 .villa-list h3{font:26px Georgia,serif;margin:16px 0 4px}
 .villa-list a{color:#805a22;text-decoration:underline;text-underline-offset:4px}
 .villa-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;background:#f5f1eb;aspect-ratio:4/3;align-items:center;scrollbar-width:thin}
+.villa-list a.villa-slides,.villa-list h3 a{color:inherit;text-decoration:none}
+.villa-list h3 a:hover{text-decoration:underline}
 .villa-slides img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
 .villa-slides span{margin:auto}
 .villa-controls{display:flex;align-items:center;gap:12px;margin-top:8px}
@@ -17,13 +19,14 @@
   <h2 id="villa-heading">Our rooms</h2>
   <div class="villa-list-grid">
     <% for (const category of collection) { for (const room of category.rooms || []) { %>
+      <% const roomUrl = '/rooms?' + new URLSearchParams({id:category._id,room_id:room.id}); %>
       <article>
-        <div class="villa-slides" tabindex="0" role="group" aria-label="Room <%= room.number %> photos">
+        <a class="villa-slides" href="<%= roomUrl %>" aria-label="View <%= room.name %>, room <%= room.number %>">
           <% room.photos.forEach((url,i) => { %>
             <img loading="lazy" src="<%= roomPreview(url) %>" alt="<%= room.name %>, room <%= room.number %>, photo <%= i+1 %>">
           <% }) %>
           <% if (!room.photos.length) { %><span>Photos coming soon</span><% } %>
-        </div>
+        </a>
         <% if (room.photos.length > 1) { %>
           <div class="villa-controls">
             <button type="button" aria-label="Previous photo of room <%= room.number %>">←</button>
@@ -31,9 +34,9 @@
             <button type="button" aria-label="Next photo of room <%= room.number %>">→</button>
           </div>
         <% } %>
-        <h3><%= room.name %> · Room <%= room.number %></h3>
-        <a href="/rooms?id=<%= category._id %>"><%= category.category_name %> details ↗</a>
-        <a style="display:block;margin-top:8px;font-weight:600" href="/rooms?id=<%= category._id %>&amp;room_id=<%= room.id %>#payment_form">Choose dates ↗</a>
+        <h3><a href="<%= roomUrl %>"><%= room.name %> · Room <%= room.number %></a></h3>
+        <a href="<%= roomUrl %>"><%= category.category_name %> details ↗</a>
+        <a style="display:block;margin-top:8px;font-weight:600" href="<%= roomUrl %>#payment_form">Choose dates ↗</a>
       </article>
     <% }} %>
   </div>

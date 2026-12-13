@@ -25,3 +25,17 @@ test('room holds block all overlapping nights and category searches stay unrestr
  assert.deepEqual((await calendar({...room,is_retained:true},now)).ranges[0],['2026-12-13',null]);
  assert.deepEqual((await calendar(null,now)).ranges,[]);
 });
+
+test('every room card link carries the exact room ID into the booking calendar',async()=>{
+ const ejs=require('ejs');
+ const selected={_id:42,room_number:'7',room_name:'BARI'};
+ const category={_id:1,category_name:'one bedroom',picture:['front'],price:100,
+  rooms:[{id:42,name:'BARI',number:'7',photos:[]}]};
+ const card=await ejs.renderFile('views/partials/room-list.ejs',{collection:[category]});
+ const links=Array.from(card.matchAll(/href="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(links,Array(3).fill('/rooms?id=1&amp;room_id=42').concat('/rooms?id=1&amp;room_id=42#payment_form'));
+ const dates={today:'2026-12-13',ranges:[['2026-12-18','2026-12-21']]};
+ const html=await ejs.renderFile('views/room-details-one.ejs',{category,choices:[selected],selected,calendar:dates,count:1,activeMarquees:null});
+ assert.match(html,/value="42" selected>Room 7 · BARI/);
+ assert.ok(html.includes('setupRoomCalendar('+JSON.stringify(dates)+')'));
+});
