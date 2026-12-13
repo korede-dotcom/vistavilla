@@ -1,0 +1,56 @@
+<% if (collection.some(category => category.rooms?.length)) { %>
+<style>
+.villa-list{max-width:1240px;margin:auto;padding:56px 5%;color:#182c36}
+.villa-list h2{font:clamp(32px,4vw,48px) Georgia,serif;margin:0 0 28px}
+.villa-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px 24px}
+.villa-list article{min-width:0}
+.villa-list h3{font:26px Georgia,serif;margin:16px 0 4px}
+.villa-list a{color:#805a22;text-decoration:underline;text-underline-offset:4px}
+.villa-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;background:#f5f1eb;aspect-ratio:4/3;align-items:center;scrollbar-width:thin}
+.villa-slides img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.villa-slides span{margin:auto}
+.villa-controls{display:flex;align-items:center;gap:12px;margin-top:8px}
+.villa-controls button{background:#182c36;color:white;border:0;border-radius:50%;width:40px;height:40px;cursor:pointer;font-size:20px}
+.villa-controls output{padding:0;color:inherit}
+</style>
+<section class="villa-list" id="room-list" aria-labelledby="villa-heading">
+  <h2 id="villa-heading">Our rooms</h2>
+  <div class="villa-list-grid">
+    <% for (const category of collection) { for (const room of category.rooms || []) { %>
+      <article>
+        <div class="villa-slides" tabindex="0" role="group" aria-label="Room <%= room.number %> photos">
+          <% room.photos.forEach((url,i) => { %>
+            <img loading="lazy" src="<%= roomPreview(url) %>" alt="<%= room.name %>, room <%= room.number %>, photo <%= i+1 %>">
+          <% }) %>
+          <% if (!room.photos.length) { %><span>Photos coming soon</span><% } %>
+        </div>
+        <% if (room.photos.length > 1) { %>
+          <div class="villa-controls">
+            <button type="button" aria-label="Previous photo of room <%= room.number %>">←</button>
+            <output>1 / <%= room.photos.length %></output>
+            <button type="button" aria-label="Next photo of room <%= room.number %>">→</button>
+          </div>
+        <% } %>
+        <h3><%= room.name %> · Room <%= room.number %></h3>
+        <a href="/rooms?id=<%= category._id %>"><%= category.category_name %> details ↗</a>
+        <a style="display:block;margin-top:8px;font-weight:600" href="/rooms?id=<%= category._id %>&amp;room_id=<%= room.id %>#payment_form">Choose dates ↗</a>
+      </article>
+    <% }} %>
+  </div>
+</section>
+<script>
+document.querySelectorAll('.villa-controls').forEach(controls => {
+  const slides = controls.previousElementSibling;
+  const count = slides.children.length;
+  const current = () => Math.round(slides.scrollLeft / slides.clientWidth);
+  slides.addEventListener('scroll', () => {
+    controls.querySelector('output').value = (current()+1) + ' / ' + count;
+  });
+  controls.querySelectorAll('button').forEach((button, i) => {
+    button.addEventListener('click', () => {
+      slides.scrollLeft = ((current() + (i ? 1 : -1) + count) % count) * slides.clientWidth;
+    });
+  });
+});
+</script>
+<% } %>

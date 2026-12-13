@@ -525,6 +525,7 @@ line-height: 1;
     </div>
   </section>
 
+<%- include('partials/room-list', { collection: pkgs }) %>
   <!-- Room Categories Section (NEW) -->
   <section class="luxury-categories-section">
     <div class="luxury-categories-container">
@@ -541,7 +542,7 @@ line-height: 1;
             <div class="luxury-category-card" data-aos="fade-up" data-aos-delay="<%= index * 100 %>">
               <div class="luxury-category-image">
                 <% if (category.picture && category.picture.length > 0) { %>
-                  <img loading="lazy" decoding="async" src="<%= category.picture[0] %>" alt="<%= category.category_name %>">
+                  <img loading="lazy" decoding="async" src="<%= roomPreview(category.picture[0]) %>" alt="<%= category.category_name %>">
                 <% } else { %>
                   <img loading="lazy" decoding="async" src="<%= publicGallery[0] ? publicGallery[0].url : '/images/logo.png' %>" alt="<%= category.category_name %>">
                 <% } %>
@@ -809,7 +810,7 @@ line-height: 1;
           <!-- Image Section -->
           <div class="modern-room-image-wrapper">
             <% if (pkg.picture && pkg.picture.length > 0) { %>
-              <img loading="lazy" decoding="async" class="modern-room-image" src="<%= pkg.picture[0] %>" alt="<%= pkg.category_name || 'Room' %>">
+              <img loading="lazy" decoding="async" class="modern-room-image" src="<%= roomPreview(pkg.picture[0]) %>" alt="<%= pkg.category_name || 'Room' %>">
             <% } else { %>
               <img loading="lazy" decoding="async" class="modern-room-image" src="images/default-room.jpg" alt="<%= pkg.category_name || 'Room' %>">
             <% } %>

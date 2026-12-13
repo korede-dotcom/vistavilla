@@ -45,7 +45,7 @@ router.use('/:id/photos',handler(async(req,res,next)=>{
 }));
 router.post('/:id/photos',(req,res,next)=>{
  const policy=require('../utils/publicPhoto');
- require('../repos/cloudinary').createParser(policy.folder()+'/categories/'+req.params.id,10,{highResolution:true})(req,res,next);
+ require('../repos/cloudinary').createParser(policy.folder()+'/categories/'+req.params.id,10)(req,res,next);
 },handler(async(req,res)=>{
  if(!req.files||!req.files.length)return res.status(400).json({status:false,message:'Select category photos to upload.'});
  const picture=[...(req.editCategory.picture||[]),...req.files.map(file=>file.path)];

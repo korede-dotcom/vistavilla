@@ -94,7 +94,7 @@ const showRoom = asynchandler(async (req,res) => { res.render('show', {images:(a
 const clientHotelRoom = asynchandler(async (req,res) => {
     res.set('Cache-Control','no-store, max-age=0');
     const siteStats = await require('../services/siteStats')();
-    const pkgs = await publicPhotos.attachCategories(await hotelConfigRepository.roomCategorys())
+    const pkgs = await publicPhotos.attachCategories(await hotelConfigRepository.roomCategorys(), true)
     const currentTime = moment().format('YYYY-MM-DD HH:mm:ss'); // Ensure correct format
 
     const activeMarquees = await Marque.findOne({
@@ -361,7 +361,12 @@ const clientRoom = asynchandler(async (req, res) => {
     if (req.query.id) {
         const { id } = req.query;
         const category = await Room.findOne({where:{_id:id}});
-        const count = await RoomNumber.count({where:{category_id:id}});
+        if(!category) return res.status(404).send('Room category not found.');
+        const choices = await RoomNumber.findAll({where:{category_id:id},order:[['room_number','ASC']]});
+        const selected = choices.find(room=>String(room._id)===req.query.room_id);
+        if(req.query.room_id!==undefined && !selected) return res.status(404).send('Room not found.');
+        res.set('Cache-Control','no-store');
+        const calendar = await require('../services/roomCalendar')(selected);
 
         // Check if this category has special pricing
         const specialPricing = activePricingConfigs.find(config => {
@@ -394,12 +399,12 @@ const clientRoom = asynchandler(async (req, res) => {
 
         return res.render('room-details-one', {
           category: categoryData,
-          count,
+          choices, selected, calendar, count: choices.length,
           activeMarquees:activeMarquees
         });
     }
 
-    const categories = await publicPhotos.attachCategories(await Room.findAll({}));
+    const categories = await publicPhotos.attachCategories(await Room.findAll({}), true);
 
     // Apply special pricing to all categories
     const categoriesWithPricing = categories.map(cat => {

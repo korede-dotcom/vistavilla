@@ -94,11 +94,12 @@ margin-inline: 10px;
 	</section>
 
 	<!-- Filter Section -->
-	<section class="luxury-rooms-filter-section">
+	<%- include('partials/room-list', { collection: categories }) %>
+<section class="luxury-rooms-filter-section">
 		<div class="luxury-rooms-filter-container">
 			<div class="luxury-rooms-filter-header">
 				<div class="luxury-rooms-count">
-					<h3><i class="fas fa-bed"></i> <span id="roomCount"><%= categories.length %></span> Rooms Available</h3>
+					<h3><i class="fas fa-bed"></i> <span id="roomCount"><%= categories.length %></span> Room Categories</h3>
 					<p><i class="fas fa-search"></i> Find your perfect accommodation</p>
 				</div>
 				<div class="luxury-rooms-filter-controls">
@@ -131,7 +132,7 @@ margin-inline: 10px;
               <!-- Image Section -->
               <div class="luxury-room-image-section">
                 <% if (pkg.picture && pkg.picture.length > 0) { %>
-                  <img src="<%= pkg.picture[0] %>" alt="<%= pkg.category_name || 'Room' %>" class="luxury-room-main-image">
+                  <img src="<%= roomPreview(pkg.picture[0]) %>" alt="<%= pkg.category_name || 'Room' %>" class="luxury-room-main-image">
                 <% } else { %>
                   <img src="images/default-room.jpg" alt="<%= pkg.category_name || 'Room' %>" class="luxury-room-main-image">
                 <% } %>
@@ -236,7 +237,7 @@ margin-inline: 10px;
       <% if (!categories || categories.length === 0) { %>
         <div class="luxury-rooms-empty-state">
           <i class="fas fa-bed"></i>
-          <h3>No Rooms Available</h3>
+          <h3>No Room Categories</h3>
           <p>Please check back later for available accommodations</p>
         </div>
       <% } %>

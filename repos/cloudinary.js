@@ -16,13 +16,13 @@ class CloudinaryRepo {
     this.damagesParser = this.createParser('damages', 5);
   }
 
-  createParser(folder, files, options = {}) {
+  createParser(folder, files) {
     const storage = new CloudinaryStorage({
       cloudinary,
       params: {
         folder,
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-        transformation: [{ width: options.highResolution ? 3840 : 1600, height: options.highResolution ? 3840 : 1600, crop: 'limit', quality: options.highResolution ? 'auto:best' : 'auto:good' }],
+        transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto:good' }],
         timeout: 120000
       }
     });

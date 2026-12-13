@@ -79,3 +79,9 @@ test('staff upload room photos once into the assigned room gallery folder',async
  assert.equal((await request('DELETE',{room_id:'11'},{image_id:2})).status,404);
  assert.equal(deleted,undefined);
 });
+
+test('public room listings keep gallery photos separate from category images', async()=>{
+ const [category]=await photos.attachCategories([{_id:1,picture:[url('images/lobby')]}],true);
+ assert.equal(category.rooms.length,1);
+ assert.deepEqual(category.rooms[0].photos,[url('images/rooms/11/front')]);
+});

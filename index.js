@@ -2,6 +2,8 @@
 
 const express = require('express');
 const app = express();
+const photoDelivery = require('./utils/photoDelivery');
+app.locals.roomPreview = url => photoDelivery(url, 800);
 const routes = require('./routes/Index');
 const connectDB = require('./config/connectDB');
 const cors = require('cors');

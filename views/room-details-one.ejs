@@ -29,6 +29,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/images/vistavilla-app-192.png?v=3">
 <link rel="stylesheet" href="/css/app-tools.css?v=2">
 <script defer src="/js/app-tools.js?v=2"></script>
+<link rel="stylesheet" href="/css/flatpickr.min.css">
+<style>
+#payment_form{scroll-margin-top:110px}
+#stay-room{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;background:white;color:#182c36}
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled,.flatpickr-calendar .flatpickr-day.disabled{background:#eee;color:#888;text-decoration:line-through;cursor:not-allowed}
+</style>
 </head>
 
 <body>
@@ -119,7 +125,15 @@
 						<form id="payment_form" class="payment_form minimal-booking-form">
                             <p>Online payment is coming soon. To book, <a href="https://wa.me/2349117777221" target="_blank" rel="noopener noreferrer">WhatsApp us on 09117777221</a> or <a href="tel:+2349117777221">call the same number</a>.</p>
 							<div class="minimal-form-section">
-								<label class="minimal-form-label">Your Stay</label>
+								<label for="stay-room" class="minimal-form-label">Choose a room</label>
+                <select id="stay-room">
+                  <option value="">Any available room</option>
+                  <% for(const room of choices){ %>
+                    <option value="<%= room._id %>" <%= selected && selected._id===room._id?'selected':'' %>>Room <%= room.room_number %> · <%= room.room_name %></option>
+                  <% } %>
+                </select>
+                <p><%= selected ? 'Grey dates are unavailable. You can check out on the day the next stay begins.' : 'Select a room to see its unavailable dates.' %></p>
+                <label class="minimal-form-label" for="checkin-date">Your Stay</label>
 								<div class="minimal-date-inputs">
 									<div class="minimal-date-field">
 										<i class="fas fa-calendar-alt"></i>
@@ -130,7 +144,7 @@
 												name="start"
 												required
 												class="minimal-date-input checkininputs"
-												type="date"
+												type="text" placeholder="Select date"
 											/>
 										</div>
 									</div>
@@ -145,7 +159,7 @@
 												id="checkout-date"
 												required
 												class="minimal-date-input checkoutinput"
-												type="date"
+												type="text" placeholder="Select date"
 											/>
 										</div>
 									</div>
@@ -283,7 +297,18 @@ function changeMainImage(imageSrc, index) {
 
 </script>
 
+<script src="/js/flatpickr.js"></script>
+<script src="/js/room-calendar.js"></script>
 <script>
+const roomId = document.getElementById('stay-room').value;
+document.getElementById('stay-room').addEventListener('change',function(){
+  const url=new URL(location.href);
+  if(this.value) url.searchParams.set('room_id',this.value);
+  else url.searchParams.delete('room_id');
+  url.hash='payment_form';
+  location.assign(url);
+});
+setupRoomCalendar(<%- JSON.stringify(calendar) %>);
 // Form Submission Handler
 document.querySelectorAll('.payment_form').forEach(form => {
   form.addEventListener('submit', async function(event) {
@@ -345,14 +370,15 @@ document.querySelectorAll('.payment_form').forEach(form => {
         submitBtn.innerHTML = originalHTML;
         submitBtn.disabled = false;
 
-        if (data?.data.availableRoomDetails.length > 0) {
+        const available=(data.data?.availableRoomDetails || []).filter(room=>!roomId || String(room._id)===roomId);
+        if (available.length) {
           showToast(data.message, '#28a745');
-          const roomNumbers = data.data.availableRoomDetails.map(room => room.room_number);
+          const roomNumbers = available.map(room => room.room_number);
           setTimeout(() => {
-            window.location.href = `/available-rooms?id=${data.data.category_id}&data=${roomNumbers.toString()}&start=${formData.start}&end=${formData.end}`;
+            window.location.href = `/available-rooms?id=${data.data.category_id}&data=${roomNumbers.toString()}&start=${formData.start}&end=${formData.end}${roomId ? "&room_id="+encodeURIComponent(roomId) : ""}`;
           }, 1000);
         } else {
-          showToast(data.message, '#dc3545');
+          showToast(roomId ? 'This room is unavailable for those dates. Refresh the calendar or choose another room.' : data.message, '#dc3545');
         }
       } else {
         submitBtn.innerHTML = originalHTML;

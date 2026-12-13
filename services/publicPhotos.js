@@ -26,12 +26,21 @@ exports.gallery=async()=>{
   const seen=new Set();const filtered=items.filter(item=>!deleted.has(item.public_id)&&allowedId(item.public_id)&&allowedUrl(item.url)&&!seen.has(item.public_id)&&seen.add(item.public_id));if(version===generation){cached=filtered;until=Date.now()+60000;}return filtered;
  })();try{return await pending;}finally{pending=null;}
 };
-exports.attachCategories=async categories=>{
+exports.attachCategories=async (categories, includeRooms=false)=>{
  const photos=await exports.roomPhotos();
- const rooms=await Rooms.findAll({attributes:['_id','category_id'],raw:true});const byId=new Map(rooms.map(room=>[String(room._id),String(room.category_id)]));
+ const rooms=await Rooms.findAll({attributes:includeRooms?['_id','category_id','room_name','room_number']:['_id','category_id'],raw:true,order:[['_id','ASC']]});const byId=new Map(rooms.map(room=>[String(room._id),String(room.category_id)]));
  return categories.map(category=>{const row=category.get?category.get({plain:true}):category.dataValues||category;
   const own=photos.filter(photo=>byId.get(String(photo.room_id))===String(row._id)).map(photo=>photo.url);
-  return {...row,picture:[...new Set([...own,...(Array.isArray(row.picture)?row.picture.filter(allowedUrl):[])])]};});
+  const listing={};
+  if(includeRooms){
+   listing.rooms=rooms.filter(room=>String(room.category_id)===String(row._id)).map(room=>({
+    id:room._id,
+    name:room.room_name,
+    number:room.room_number,
+    photos:[...new Set(photos.filter(photo=>String(photo.room_id)===String(room._id)).map(photo=>photo.url))]
+   }));
+  }
+  return {...row,...listing,picture:[...new Set([...own,...(Array.isArray(row.picture)?row.picture.filter(allowedUrl):[])])]};});
 };
 exports.attachRooms=async rooms=>{
  const ids=rooms.map(room=>room._id);const photos=ids.length?await exports.roomPhotos(ids):[];

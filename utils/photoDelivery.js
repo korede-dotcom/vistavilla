@@ -7,7 +7,7 @@ module.exports=function photoDelivery(url,width){
   const original=version?version[1]:tail;
   // Versioned URLs allow existing thumbnail transforms to be replaced with a full-size delivery.
   if(!version&&original.split('/')[0].includes(','))return url;
-  parsed.pathname=parsed.pathname.slice(0,index)+marker+'f_auto,q_auto:best,c_limit,w_'+width+'/'+original;
+  parsed.pathname=parsed.pathname.slice(0,index)+marker+'f_auto,q_auto:'+(width<=960?'good':'best')+',c_limit,w_'+width+'/'+original;
   return parsed.toString();
  }catch(error){return url;}
 };

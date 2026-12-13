@@ -53,6 +53,11 @@ async function categoryPhotoAction(method,body,headers={}) {
 document.getElementById('uploadCategoryPhotos').addEventListener('click',async function(){
  const files=document.getElementById('categoryPhotoUpload').files,message=document.getElementById('categoryEditorMessage');
  if(!files.length||files.length>10||Array.from(files).some(file=>file.size>10485760)){message.textContent='Choose 1–10 photos, no larger than 10 MB each.';return;}
- const body=new FormData();Array.from(files).forEach(file=>body.append('image',file));
- this.disabled=true;await categoryPhotoAction('POST',body);this.disabled=false;
+ const body=new FormData(),request=categoryRequest;
+ this.disabled=true;
+ try {
+  message.textContent='Compressing photos…';
+  for(const file of Array.from(files)) body.append('image',await window.compressRoomImage(file));
+  if(request===categoryRequest) await categoryPhotoAction('POST',body);
+ } finally {this.disabled=false;}
 });

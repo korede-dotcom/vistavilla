@@ -8,7 +8,7 @@ router.use(auth,handler(async(req,res,next)=>{
  req.photoRoom=await Room.findByPk(id);if(!req.photoRoom)return res.status(404).json({status:false,message:'Room not found.'});next();
 }));
 router.get('/',handler(async(req,res)=>res.json({status:true,data:{images:await Images.findAll({where:{for:'hotelroom',room_id:req.photoRoom._id},order:[['_id','DESC']]})}})));
-const upload=cloudinary.createParser(req=>policy.folder()+'/rooms/'+req.photoRoom._id,10,{highResolution:true});
+const upload=cloudinary.createParser(req=>policy.folder()+'/rooms/'+req.photoRoom._id,10);
 router.post('/',upload,handler(async(req,res)=>{
  if(!req.files||!req.files.length)return res.status(400).json({status:false,message:'Choose room photos to upload.'});
  const created=await Images.bulkCreate(req.files.map(file=>({for:'hotelroom',room_id:req.photoRoom._id,user_id:req.user._id,public_id:file.filename,url:file.path,status:true})));
