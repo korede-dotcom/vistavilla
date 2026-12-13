@@ -129,3 +129,12 @@ test('a delayed empty gallery cannot erase a published photo, even without Toast
  await loading;
  assert.equal(nodes.imageGallery.children[0].children[0].src,photo.url);
 });
+
+test('selected room galleries exclude other rooms, category photos and private uploads',async()=>{
+ const own=url('images/rooms/11/front');
+ assert.deepEqual(await photos.roomGallery(11),[own]);
+ assert.deepEqual(await photos.roomGallery(99),[]);
+ const details=await require('../services/roomDetails')({_id:11,roomcategory:{picture:[url('images/lobby')]}});
+ assert.deepEqual(details.roomImages,[own]);
+ assert.deepEqual(details.roomcategory.picture,[own]);
+});

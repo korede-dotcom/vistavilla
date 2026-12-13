@@ -1,7 +1,5 @@
 <%
  const roomPhotos=Array.isArray(selectedRoomNumber.roomImages)?selectedRoomNumber.roomImages:[];
- const categoryPhotos=Array.isArray(selectedRoomNumber.roomcategory.picture)?selectedRoomNumber.roomcategory.picture:[];
- const displayRoomPhotos=roomPhotos.length?roomPhotos:categoryPhotos.length?categoryPhotos:['/images/most-rated.jpg'];
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -76,7 +74,7 @@
 
 	<!-- Minimal Luxury Booking Hero -->
 	<section class="minimal-booking-hero">
-		<div class="minimal-hero-bg" style="background-image: url('<%= displayRoomPhotos[0] %>');"></div>
+		<div class="minimal-hero-bg" <% if (roomPhotos.length) { %>style="background-image: url('<%= roomPhotos[0] %>');"<% } %>></div>
 		<div class="minimal-hero-overlay"></div>
 		<div class="minimal-hero-content">
 			<div class="minimal-breadcrumb">
@@ -126,27 +124,27 @@
                     <a class="room-choice <%= String(room._id)===String(selectedRoomNumber._id)?'is-selected':'' %>" href="/available-rooms?<%= params.toString() %>" <%- String(room._id)===String(selectedRoomNumber._id)?'aria-current="page"':'' %>>Room <%= room.room_number %></a>
                     <% }); %></div></nav><% } %>
                     <div class="minimal-gallery">
-						<%
-						// Prefer this room's photos, then its category photos.
-                        const imagesToDisplay = displayRoomPhotos;
-						%>
+                        <% if (roomPhotos.length) { %>
 						<div class="minimal-main-image-wrapper">
-							<img id="mainImage" src="<%= imagesToDisplay[0] %>" alt="<%= selectedRoomNumber.room_name %>" class="minimal-main-image">
+							<img id="mainImage" src="<%= roomPhotos[0] %>" alt="<%= selectedRoomNumber.room_name %>" class="minimal-main-image">
 							<button class="minimal-fullscreen-btn" onclick="openImageModal(0)">
 								<i class="fas fa-expand"></i>
 							</button>
 							<div class="minimal-image-counter">
-								<span id="currentImageIndex">1</span> / <%= imagesToDisplay.length %>
+								<span id="currentImageIndex">1</span> / <%= roomPhotos.length %>
 							</div>
 						</div>
 						<div class="minimal-thumbnail-slider">
-							<% imagesToDisplay.forEach((pkg, index) => { %>
+							<% roomPhotos.forEach((pkg, index) => { %>
 								<div class="minimal-thumbnail <%= index === 0 ? 'active' : '' %>" onclick="changeMainImage('<%= pkg %>', <%= index %>)">
 									<img src="<%= pkg %>" alt="View <%= index + 1 %>">
 								</div>
 							<% }); %>
 						</div>
-					</div>
+					    <% } else { %>
+                          <p class="text-center p-5">Photos coming soon</p>
+                        <% } %>
+                    </div>
 
 				<!-- Right Column: Booking Sidebar -->
 				<div class="minimal-booking-sidebar">

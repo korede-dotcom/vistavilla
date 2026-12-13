@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),ejs=require('ejs'),fs=require('fs'),path=require('path');
 const filename=require.resolve('../services/publicPhotos');
-require.cache[filename]={id:filename,filename,loaded:true,exports:{attachCategories:async rows=>rows,roomPhotos:async()=>[]}};
+require.cache[filename]={id:filename,filename,loaded:true,exports:{roomGallery:async()=>[]}};
 const details=require('../services/roomDetails');
 const category={_id:2,category_name:'Suite',price:50000,picture:[]};
 test('room details normalize the actual Sequelize roomcategory association and always supply photos',async()=>{
@@ -15,15 +15,15 @@ test('booking page renders without uploaded room images and still offers WhatsAp
  const file=path.resolve('views/room-details.ejs');
  const source=fs.readFileSync(file,'utf8').replace(/<%- include\([^\n]*%>/g,'');
  const html=ejs.render(source,{selectedRoomNumber:{_id:1,room_name:'Room one',room_number:'01',roomcategory:category},totalRooms:[],start:'15-11-2026',end:'17-11-2026',activeMarquees:null},{filename:file});
- assert.ok(html.includes('/images/most-rated.jpg'));assert.ok(html.includes('Book via WhatsApp'));
+ assert.ok(html.includes('Photos coming soon'));assert.ok(html.includes('Book via WhatsApp'));
  assert.ok(!html.includes('undefined'));
 });
 
-test('category images are used when the selected room has no photos, with working room-switch links',()=>{
+test('category images are excluded when the selected room has no photos, with working room-switch links',()=>{
  const file=path.resolve('views/room-details.ejs');const source=fs.readFileSync(file,'utf8').replace(/<%- include\([^\n]*%>/g,'');
  const picture='https://res.cloudinary.com/villa/image/upload/images/category-suite.jpg';
  const html=ejs.render(source,{selectedRoomNumber:{_id:2,category_id:2,room_name:'Room two',room_number:'02',roomImages:[],roomcategory:{...category,picture:[picture]}},totalRooms:[{_id:1,room_number:'01'},{_id:2,room_number:'02'}],start:'15-11-2026',end:'17-11-2026',activeMarquees:null},{filename:file});
- assert.ok(html.includes('src="'+picture+'"'));assert.ok(!html.includes('/images/most-rated.jpg'));
+ assert.ok(!html.includes(picture));assert.ok(!html.includes('/images/most-rated.jpg'));
  assert.ok(html.includes('room_id=2'));assert.ok(html.includes('room_id=1'));assert.ok(html.includes('aria-current="page"'));
 });
 test('explicit room selection is respected and unknown IDs do not silently select the first room',()=>{

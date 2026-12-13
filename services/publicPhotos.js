@@ -42,6 +42,10 @@ exports.attachCategories=async (categories, includeRooms=false)=>{
   }
   return {...row,...listing,picture:[...new Set([...own,...(Array.isArray(row.picture)?row.picture.filter(allowedUrl):[])])]};});
 };
+exports.roomGallery=async roomId=>{
+ const rows=await exports.roomPhotos([roomId]);
+ return [...new Set(rows.filter(row=>String(row.room_id)===String(roomId)).map(row=>row.url))];
+};
 exports.attachRooms=async rooms=>{
  const ids=rooms.map(room=>room._id);const photos=ids.length?await exports.roomPhotos(ids):[];
  return rooms.map(room=>({...((room.get?room.get({plain:true}):room.dataValues)||room),roomImages:photos.filter(photo=>String(photo.room_id)===String(room._id)).map(photo=>photo.url)}));

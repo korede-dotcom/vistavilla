@@ -47,7 +47,7 @@
 
 	<!-- Minimal Luxury Hero Section -->
 	<section class="minimal-luxury-hero">
-		<div class="minimal-hero-bg" style="background-image: url('<%= category.picture[0] %>');"></div>
+		<div class="minimal-hero-bg" <% if (category.picture.length) { %>style="background-image: url('<%= category.picture[0] %>');"<% } %>></div>
 		<div class="minimal-hero-overlay"></div>
 		<div class="minimal-hero-content">
 			<div class="minimal-breadcrumb">
@@ -80,6 +80,7 @@
 				<div class="minimal-content-column">
 					<!-- Minimal Image Gallery -->
 					<div class="minimal-gallery">
+                        <% if (category.picture.length) { %>
 						<div class="minimal-main-image-wrapper">
 							<img id="mainImage" src="<%= category.picture[0] %>" alt="<%= category.category_name %>" class="minimal-main-image">
 							<button class="minimal-fullscreen-btn" onclick="openImageModal(0)">
@@ -96,7 +97,10 @@
 								</div>
 							<% }); %>
 						</div>
-					</div>
+					    <% } else { %>
+                          <p class="text-center p-5">Photos coming soon</p>
+                        <% } %>
+                    </div>
 
 				<!-- Right Column: Booking Sidebar -->
 				<div class="minimal-booking-sidebar">

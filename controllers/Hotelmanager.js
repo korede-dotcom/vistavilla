@@ -377,7 +377,12 @@ const clientRoom = asynchandler(async (req, res) => {
         console.log("🚀 ~ clientRoom ~ category_id:", id);
         console.log("🚀 ~ clientRoom ~ specialPricing:", specialPricing ? (specialPricing.dataValues || specialPricing) : null);
 
-        let [categoryData] = await publicPhotos.attachCategories([category]);
+        let categoryData;
+        if (selected) {
+          categoryData = {...category.get({plain:true}), picture:await publicPhotos.roomGallery(selected._id)};
+        } else {
+          [categoryData] = await publicPhotos.attachCategories([category]);
+        }
 
         if (specialPricing) {
           const pricingData = specialPricing.dataValues || specialPricing;
