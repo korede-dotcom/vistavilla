@@ -1,7 +1,8 @@
 <%- include('partial/header',{title:'Caution Fees - Vistavilla Apartments',email,roleName}) %>
 <%- include('partial/sidebar',{name}) %>
 <div class="page-wrapper"><main class="content container-fluid">
-<div class="page-header"><h1 class="page-title">Caution Fees</h1><p>Track customer deposits separately from room revenue.</p></div>
+<div class="page-header"><h1 class="page-title">Caution Fees</h1><p>Track customer deposits separately from room revenue.</p>
+<% if (roleName === 'hotel receptionist') { %><a class="btn btn-outline-secondary mb-3" href="/portal/reception-notes">Reception Notes</a><% } %></div>
 <% if(saved){ %><div class="alert alert-success" role="status">Caution fee status updated.</div><% } %>
 <div class="card"><div class="card-body"><h2>Suggested manual amount</h2>
 <form method="post" action="/portal/caution-fees/default"><input type="hidden" name="csrf" value="<%= csrf %>"><label for="default-caution">Amount (₦)</label><input id="default-caution" type="number" name="amount" min="0" step="0.01" value="<%= (defaultFee/100).toFixed(2) %>" required class="form-control"><button type="submit" class="btn btn-primary mt-2">Save suggested amount</button></form><p class="mt-2">Only suggests an amount for the manual form below. Booking creation never collects a caution fee. Existing deposits and refunds are unchanged.</p></div></div>

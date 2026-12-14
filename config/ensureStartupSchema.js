@@ -9,6 +9,7 @@ async function ensureStartupSchema(db, models) {
     RoomTransfer: require('../models/RoomTransfer'),
     Booking: require('../models/HotelBooking'),
     ActivityLog: require('../models/ActivityLog'),
+    ReceptionNote: require('../models/ReceptionNote'),
     HotelSettings: require('../models/HotelSettings'),
     StayExtension: require('../models/StayExtension'),
     BookingRevision: require('../models/BookingRevision')
@@ -27,6 +28,7 @@ async function ensureStartupSchema(db, models) {
     if (models.BalanceClearance) await models.BalanceClearance.sync({transaction});
     if (models.BookingRevision) await models.BookingRevision.sync({transaction});
     if (models.StayExtension) await models.StayExtension.sync({transaction});
+    if (models.ReceptionNote) await models.ReceptionNote.sync({transaction});
     if (models.HotelSettings) await models.HotelSettings.sync({transaction});
     const query = db.getQueryInterface();
     for (const [model, fields] of additions) {

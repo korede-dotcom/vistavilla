@@ -1,0 +1,53 @@
+<%- include('partial/header',{title:'Reception Notes · Vistavilla',email,roleName}) %>
+<%- include('partial/sidebar',{name}) %>
+<% const formatDay = day => new Date(day+'T12:00:00Z').toLocaleDateString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'long'});
+const stamp = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}); %>
+<style>
+.page-wrapper.reception-notes{padding-top:80px}
+.reception-notes main{max-width:1200px}
+.reception-notes .card{border-radius:16px}
+.reception-notes h1{font-size:28px;font-weight:650}
+.reception-notes h2{font-size:19px;font-weight:600}
+.reception-notes article{border-top:1px solid #94a3b844;padding:18px 0;overflow-wrap:anywhere}
+.reception-notes article p{white-space:pre-wrap;margin:10px 0 0}
+.reception-notes textarea{min-height:145px}
+</style>
+<div class="page-wrapper reception-notes"><main class="content container-fluid">
+<h1>Reception Notes</h1>
+<p>Shared only with hotel receptionists. Notes do not change booking prices, caution fees, refunds or balances.</p>
+<% if(saved){ %><p class="alert alert-success" role="status">Note saved for <%= formatDay(date) %>.</p><% } %>
+<div class="row">
+<div class="col-lg-5"><section class="card"><div class="card-body">
+<h2>New note</h2>
+<form method="post" action="/portal/reception-notes">
+<input type="hidden" name="csrf" value="<%= csrf %>">
+<div class="form-group"><label for="note-day">Note date</label>
+<input class="form-control" type="date" id="note-day" name="date" value="<%= date || today %>" required></div>
+<div class="form-group"><label for="note-body">Note</label>
+<textarea class="form-control" id="note-body" name="body" maxlength="2000" placeholder="Example: The company borrowed ₦20,000 from the caution fee fund. Return expected on Friday." required></textarea></div>
+<p class="small">Add a follow-up note when money is returned. Earlier notes stay in the list.</p>
+<button type="submit" class="btn btn-primary">Save note</button>
+</form></div></section></div>
+<div class="col-lg-7"><section class="card"><div class="card-body">
+<h2><%= date ? formatDay(date) : 'All notes' %></h2>
+<form method="get" action="/portal/reception-notes" class="d-flex flex-wrap align-items-end mb-3">
+<label class="mr-2 mb-2" for="filter-day">Filter by date
+<input class="form-control" type="date" id="filter-day" name="date" value="<%= date %>" required></label>
+<button class="btn btn-outline-secondary mr-3 mb-2">Show notes</button>
+<a class="mb-3" href="/portal/reception-notes">All dates</a>
+</form>
+<% if(!notes.length){ %><p>No notes for <%= date ? 'this date' : 'reception yet' %>.</p><% } %>
+<% for(const note of notes){ %>
+<article>
+<strong><%= formatDay(note.note_date) %></strong>
+<div class="small"><%= note.author_name %> · Saved <%= stamp.format(note.createdAt) %> Lagos time</div>
+<p><%= note.body %></p>
+</article>
+<% } %>
+<nav class="d-flex justify-content-between" aria-label="Notes pages">
+<% if(page>1){ %><a href="?date=<%= date %>&amp;page=<%= page-1 %>">← Previous</a><% } %>
+<% if(more){ %><a href="?date=<%= date %>&amp;page=<%= page+1 %>">Next →</a><% } %>
+</nav>
+</div></section></div>
+</div></main></div>
+<%- include('partial/footer') %>

@@ -36,6 +36,7 @@ const pricingConfigRepo = require("../repos/PricingConfig-repo");
 const fs = require('fs');
 
 routes.use('/landing-settings', require('./Landing'));
+routes.use('/reception-notes', require('./ReceptionNotes'));
 routes.use('/caution-fees', require('./CautionFees'));
 routes.use('/activity-logs', require('./ActivityLogs'));
 routes.use('/extend-stay', require('./StayExtension'));
