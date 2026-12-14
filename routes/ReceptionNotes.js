@@ -45,4 +45,16 @@ router.post('/',handler(async(req,res)=>{
   await Note.create({note_date:date,body:body.trim(),author_id:String(req.user._id),author_name:req.user.name});
   res.redirect(path+'?saved=1&date='+date);
 }));
+router.post('/:id/treat',handler(async(req,res)=>{
+  const {csrf,date='',page='1'} = req.body || {};
+  if (csrf !== token(req)) return res.status(403).send('Reload Reception Notes and try again.');
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id<1 || id>2147483647) return res.status(400).send('Invalid note.');
+  if ((date && !validDate(date)) || !Number.isInteger(Number(page)) || Number(page)<1 || Number(page)>1000000)
+    return res.status(400).send('Invalid notes page.');
+  // Only the first receptionist to close the note gets recorded.
+  await Note.update({treated_at:new Date(),treated_by_id:String(req.user._id),treated_by_name:req.user.name},
+    {where:{id,treated_at:null}});
+  res.redirect(path+'?date='+encodeURIComponent(date)+'&page='+Number(page)+'#note-'+id);
+}));
 module.exports = router;

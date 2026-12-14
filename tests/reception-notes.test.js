@@ -12,14 +12,20 @@ stub('../middleware/checkAuthCookie',(req,res,next)=>{
   next();
 });
 stub('../models/ReceptionNote',{
+  update:async (data,{where})=>{
+    assert.equal(where.treated_at,null);
+    const row=rows.find(n=>n.id===where.id && !n.treated_at);
+    if(row) Object.assign(row,data);
+    return [row?1:0];
+  },
   create:async row=>rows.push(row),
   findAll:async query=>{ options=query; return rows; }
 });
 process.env.JWT_SECRET='notes-test';
 const router=require('../routes/ReceptionNotes');
-function request(body,query={}) {
+function request(body,query={},url="/") {
   return new Promise((resolve,reject)=>{
-    const req={method:body?'POST':'GET',url:'/',cookies:{jwtToken:'test'},body,query};
+    const req={method:body?'POST':'GET',url,cookies:{jwtToken:'test'},body,query};
     const res={set(){},status(code){this.code=code;return this;},send(){resolve(this.code);},
       redirect(url){resolve(url);},render(file,data){resolve({file,data});}};
     router.handle(req,res,error=>reject(error||Error('Missing route')));
@@ -63,4 +69,27 @@ test('older notes remain accessible in date order',async()=>{
   assert.deepEqual(options.order,[['note_date','DESC'],['id','DESC']]);
   assert.equal(data.notes.length,25);
   assert.equal(data.more,true);
+});
+test('treatment is receptionist-only and preserves the original note and first treatment',async()=>{
+  const date='2026-12-14';
+  rows=[{id:4,note_date:date,body:'Borrowed ₦300',author_name:'Ann',createdAt:new Date()}];
+  const initial=await request();
+  assert.match(await ejs.renderFile(initial.file,initial.data),/Mark as treated/);
+  const close=csrf=>request({csrf,date,page:'2',treated_by_name:'Fake',amount:300},{},'/4/treat');
+  assert.equal(await close('bad'),403);
+  role='ceo';
+  assert.equal(await close(initial.data.csrf),403);
+  role='hotel receptionist';
+  assert.equal(await close(initial.data.csrf),'/portal/reception-notes?date=2026-12-14&page=2#note-4');
+  assert.equal(rows[0].treated_by_name,'Ada');
+  assert.equal(rows[0].treated_by_id,'7');
+  assert.equal(rows[0].body,'Borrowed ₦300');
+  assert.equal(rows[0].amount,undefined);
+  const first=rows[0].treated_at;
+  await close(initial.data.csrf);
+  assert.equal(rows[0].treated_at,first);
+  const {file,data}=await request();
+  const html=await ejs.renderFile(file,data);
+  assert.match(html,/Treated by Ada/);
+  assert.doesNotMatch(html,/Mark as treated/);
 });
