@@ -1,3 +1,5 @@
+/* Clear the fixed portal header. The shared content padding supplies the gap. */
+.page-wrapper.bar-page{padding-top:80px}
 .bar{max-width:1370px;color:var(--bar-text,#1c2830);--panel:#fff;--border:#dee6eb;--muted:#526577;--tint:#f3f7f8;--accent:#116858}
 .bar header,.bar-row,.bar-filter,.bar nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar header,.bar-row{justify-content:space-between}
@@ -7,7 +9,8 @@
 .bar nav{background:var(--panel);border:1px solid var(--border);padding:5px;gap:3px;border-radius:13px}
 .bar nav a,.bar button{border:none;border-radius:9px;padding:11px 15px;font-size:14px;font-weight:600;cursor:pointer}
 .bar nav a{color:inherit}
-.bar nav a[aria-current],.bar button{background:#1c2830;color:white}
+.bar nav a[aria-current="page"]{color:#fff!important;background:#1c2830}
+.bar button{background:#1c2830;color:white}
 .bar .bar-clear{background:var(--tint);color:inherit}
 .bar button:disabled{opacity:.55;cursor:default}
 .bar button:not(:disabled):hover{box-shadow:0 0 0 2px #469687}
