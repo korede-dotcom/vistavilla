@@ -5,7 +5,7 @@
 <header class="booking-editor-heading"><div>
 <a class="booking-editor-back" id="bookingBack" href="/portal/check-in?key=<%= encodeURIComponent(booking.reference_id) %>">← Booking details</a>
 <h1>Extend Check-in Date</h1>
-<p><%= booking.guest_name %> · Room <%= booking.room_number %> · <%= defaults.start %> to <%= defaults.end %></p>
+<p><%= booking.guest_name %> · <%= booking.room_name %> · Room <%= booking.room_number %> · <%= defaults.start %> to <%= defaults.end %></p>
 </div></header>
 <form class="booking-editor-card" id="moveBooking" data-reference="<%= booking.reference_id %>">
 <input type="hidden" name="csrf" value="<%= csrf %>">
@@ -21,5 +21,5 @@
 <button type="button" id="checkRooms" class="btn btn-outline-primary">Check availability</button>
 <button class="btn btn-success" id="saveMove" disabled>Save at no charge</button>
 </form></main></div>
-<script defer src="/js/reschedule.js"></script>
+<script defer src="/js/reschedule.js?v=2"></script>
 <%- include('partial/footer') %>

@@ -16,7 +16,7 @@ function earliest(booking, now = new Date()) {
   }
   const original = stay.lagosDay(new Date(booking.start));
   const today = stay.lagosDay(now);
-  return original > today ? original : today;
+  return original > today ? addDays(original, 1) : today;
 }
 
 function addDays(day, count) {
@@ -36,11 +36,12 @@ async function reschedule(reference, input, staff, preview) {
   return db.transaction(async transaction => {
     const options = preview ? {transaction} : {transaction, lock: transaction.LOCK.UPDATE};
     const booking = await Booking.findOne({where:{reference_id:reference}, ...options});
-    const min = addDays(earliest(booking), 1);
+    const min = earliest(booking);
     if (initial(booking).expected_version !== input.expected_version)
       throw Error('Booking changed. Reload before continuing.');
     if (typeof input.start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.start) || input.start < min)
       throw Error('Choose a new arrival on or after ' + min + '.');
+    const sameDay = input.start === stay.lagosDay(new Date(booking.start));
     const window = stay.windowFor(input.start, addDays(input.start, Number(booking.night)));
     if (!preview && !/^[1-9]\d*$/.test(String(input.room_id))) throw Error('Choose an available room.');
     // Lock the destination before reading conflicts, just like a new reservation.
@@ -54,8 +55,8 @@ async function reschedule(reference, input, staff, preview) {
       !occupied.some(row => (row.room_id == null ?
         row.category_id === room.category_id && row.room_number === room.room_number :
         row.room_id === room._id) && stay.overlapsDates(row,window)));
-    if (preview) return {end:window.endDay, rooms:available.map(room => ({
-      id:room._id, number:room.room_number, category:names.get(room.category_id),
+    if (preview) return {end:window.endDay, sameDay, rooms:available.map(room => ({
+      id:room._id, name:room.room_name, number:room.room_number, category:names.get(room.category_id),
       current:booking.room_id == null ? booking.room_number === room.room_number : booking.room_id === room._id
     }))};
     const room = available[0];
@@ -67,9 +68,9 @@ async function reschedule(reference, input, staff, preview) {
     await Part.update({...details,start_date:window.start,end_date:window.end},
       {where:{reference_id:reference},transaction});
     await Revision.create({booking_id:booking.id,reference_id:reference,edited_by:staff.name,
-      editor_id:String(staff._id),reason:'Check-in postponed at no charge',before,after:snapshot(booking),
+      editor_id:String(staff._id),reason:sameDay ? 'Later arrival today at no charge' : 'Check-in postponed at no charge',before,after:snapshot(booking),
       amount_paid_now:0,guest_fields_changed:[]},{transaction});
     return {end:window.endDay};
   });
 }
-module.exports = {reschedule, minimum:booking => addDays(earliest(booking),1)};
+module.exports = {reschedule, minimum:earliest};

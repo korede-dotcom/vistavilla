@@ -26,15 +26,15 @@
     const current = version;
     status.textContent = 'Checking rooms…';
     try {
-      const {rooms:list,end} = await request('available-rooms');
+      const {rooms:list,end,sameDay} = await request('available-rooms');
       if (current !== version) return;
       const keep = list.some(room => room.current);
-      status.textContent = 'Checkout ' + end + '. ' + (!list.length ? 'No rooms available. Try another date.' :
+      status.textContent = (sameDay ? 'Later arrival today. ' : '') + 'Checkout ' + end + '. ' + (!list.length ? 'No rooms available. Try another date.' :
         keep ? 'Your current room is available.' : 'Current room unavailable. Choose another room or date.');
       if (!list.length) return;
       if (!keep) rooms.add(new Option('Choose another room',''));
       for (const room of list) {
-        rooms.add(new Option(room.number + ' · ' + room.category + (room.current ? ' (current)' : ''),
+        rooms.add(new Option([room.name, 'Room ' + room.number, room.category].filter(Boolean).join(' · ') + (room.current ? ' (current)' : ''),
           room.id, false, room.current));
       }
       rooms.disabled = false;
