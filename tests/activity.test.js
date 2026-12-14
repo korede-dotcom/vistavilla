@@ -49,3 +49,19 @@ test('booking edit and extension events resolve customer identity from the linke
  await hooks.afterCreate({constructor:{name:'booking_revision',primaryKeyAttribute:'id'},get:key=>typeof key==='object'?data:9,changed:()=>['reason']},{});
  assert.ok(entries[0].data.description.includes('Saved booking edit for Jane'));assert.ok(entries[0].data.description.includes('VV123'));
 });
+
+test('postponements log both stays, actor and no charge in the booking transaction',async()=>{
+ entries=[];
+ const hooks={},transaction={};
+ audit.install({addHook:(name,fn)=>{hooks[name]=fn;}});
+ const row={id:7,reference_id:'VV123',guest_name:'Jane',room_number:'12',start:'2099-01-04',end:'2099-01-06'};
+ const instance={constructor:{name:'hotelbooking',primaryKeyAttribute:'id'},
+  get:key=>typeof key==='object'?row:row[key],changed:()=>['room_number','start','end']};
+ const postponedFrom={room_number:'10',start:'2099-01-01',end:'2099-01-03'};
+ await new Promise((resolve,reject)=>audit.middleware({method:'POST',user:{name:'Reception',_id:1}},new EventEmitter(),
+  ()=>hooks.afterUpdate(instance,{transaction,postponedFrom}).then(resolve,reject)));
+ assert.equal(entries.length,1);
+ assert.equal(entries[0].options.transaction,transaction);
+ assert.equal(entries[0].data.actor_name,'Reception');
+ assert.equal(entries[0].data.description,'Postponed check-in for Jane (booking VV123) from Room 10 (2099-01-01 to 2099-01-03) to Room 12 (2099-01-04 to 2099-01-06). No additional charge. Balance unchanged.');
+});

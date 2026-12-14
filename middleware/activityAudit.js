@@ -32,10 +32,13 @@ exports.install=db=>{
    const booking=await bookingModel.findByPk(data.booking_id,{attributes:['guest_name','room_number','reference_id'],transaction:options.transaction,raw:true});
    if(booking)data={...data,...words.safeRecord(booking)};
   }
-  await Log.create({...metadata(),action,description:words.description(action,model,data,fields,id),resource:model,record_id:id==null?null:String(id),outcome:'success',fields:cleanFields(fields)},options.transaction?{transaction:options.transaction}:{});
+  const description=model==='hotelbooking' && action==='update' && options.postponedFrom
+   ? words.postponement(options.postponedFrom,data)
+   : words.description(action,model,data,fields,id);
+  await Log.create({...metadata(),action,description,resource:model,record_id:id==null?null:String(id),outcome:'success',fields:cleanFields(fields)},options.transaction?{transaction:options.transaction}:{});
  }
  for(const [hook,action] of [['afterCreate','create'],['afterUpdate','update'],['afterDestroy','delete']]) {
-  db.addHook(hook,async(instance,options)=>record(action,instance.constructor.name,instance.get(instance.constructor.primaryKeyAttribute),instance.changed()||[],options,words.safeRecord(instance.get({plain:true}))));
+  db.addHook(hook,async(instance,options)=>record(action,instance.constructor.name,instance.get(instance.constructor.primaryKeyAttribute),instance.changed()||[],options,{...words.safeRecord(instance.get({plain:true})),...(options.postponedFrom ? {start:instance.get('start'),end:instance.get('end')} : {})}));
  }
  for(const hook of ['beforeBulkUpdate','beforeBulkDestroy']){
   db.addHook(hook,async options=>{

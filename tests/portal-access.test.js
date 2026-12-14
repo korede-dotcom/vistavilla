@@ -32,6 +32,7 @@ test('manager and receptionist may set default fee, without changing historical 
 
 let editCalls=0;
 stub('../models/BookingRevision',{findAll:async()=>[]});
+stub('../services/rescheduleBooking',{minimum:()=> '2099-01-02',reschedule:async()=>({rooms:[]})});
 stub('../services/editBooking',async()=>{editCalls++;return {total:6000000};});
 const editor=require('../routes/EditBooking');
 test('receptionist, manager and CEO can edit bookings; other roles and forged saves are denied',async()=>{
@@ -44,4 +45,17 @@ test('receptionist, manager and CEO can edit bookings; other roles and forged sa
  }
  role='bar manager';assert.equal((await request(editor,'GET','/BOOK')).status,403);
  assert.equal((await request(editor,'POST','/BOOK',{})).status,403);
+});
+
+test('rescheduling requires hotel staff and a valid portal token',async()=>{
+ role='hotel receptionist';
+ const page=await request(editor,'GET','/BOOK/reschedule');
+ assert.equal(page.status,200);
+ for(const action of ['available-rooms','reschedule']){
+  assert.equal((await request(editor,'POST','/BOOK/'+action,{csrf:'invalid'})).status,403);
+  assert.equal((await request(editor,'POST','/BOOK/'+action,{csrf:page.data.csrf})).status,200);
+ }
+ role='bar manager';
+ assert.equal((await request(editor,'GET','/BOOK/reschedule')).status,403);
+ assert.equal((await request(editor,'POST','/BOOK/reschedule',{csrf:page.data.csrf})).status,403);
 });

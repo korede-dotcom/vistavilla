@@ -8,6 +8,15 @@ router.use(auth,asyncHandler(async(req,res,next)=>{
  if(!user||!['ceo','hotelmanager','hotel receptionist'].includes(require('../utils/userRole')(user)))return res.status(403).send('Hotel staff access required.');
  res.set('Cache-Control','no-store');next();
 }));
+const {reschedule,minimum}=require('../services/rescheduleBooking');
+router.get('/:reference/reschedule',asyncHandler(async(req,res)=>{
+ const booking=await Booking.findOne({where:{reference_id:req.params.reference}});
+ let min;
+ try { min=minimum(booking); } catch(error){return res.status(400).send(error.message);}
+ res.render(require('path').join(__dirname,'../views/portal/reschedule.ejs'),{
+  booking,min,defaults:initial(booking),csrf:token(req),name:req.user.name,email:req.user.email,roleName:req.user.roleName
+ });
+}));
 router.get('/:reference',asyncHandler(async(req,res)=>{
  const booking=await Booking.findOne({where:{reference_id:req.params.reference}});
  if(!booking)return res.status(404).send('Booking not found.');
@@ -16,10 +25,15 @@ router.get('/:reference',asyncHandler(async(req,res)=>{
  res.render(require('path').join(__dirname,'../views/portal/edit-booking.ejs'),{booking,defaults:initial(booking),csrf:token(req),revisions,name:req.user.name,email:req.user.email,roleName:req.user.roleName});
 }));
 router.post('/:reference/:action?',asyncHandler(async(req,res)=>{
- if(req.params.action&&req.params.action!=='quote')return res.status(404).json({status:false,message:'Unknown booking action.'});
+ if(req.params.action&&!['quote','available-rooms','reschedule'].includes(req.params.action))return res.status(404).json({status:false,message:'Unknown booking action.'});
  const actual=Buffer.from(typeof req.body.csrf==='string'?req.body.csrf:''),expected=Buffer.from(token(req));
  if(actual.length!==expected.length||!crypto.timingSafeEqual(actual,expected))return res.status(403).json({status:false,message:'Reload the booking editor and try again.'});
- try{res.json({status:true,data:await edit(req.params.reference,req.body,req.user,req.params.action==='quote'),message:'Booking updated.'});}
+ try{
+  if(['available-rooms','reschedule'].includes(req.params.action)){
+   const data=await reschedule(req.params.reference,req.body,req.user,req.params.action==='available-rooms');
+   return res.json({status:true,data});
+  }
+  res.json({status:true,data:await edit(req.params.reference,req.body,req.user,req.params.action==='quote'),message:'Booking updated.'});}
  catch(error){res.status(400).json({status:false,message:error.message});}
 }));
 module.exports=router;

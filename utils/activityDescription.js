@@ -41,4 +41,10 @@ function requestDescription(method,path,failed){
  const label=(routes.find(([pattern])=>pattern.test(path||''))||[])[1]||String(path||'application').replace(/\//g,' ').trim();
  return failed?'Action failed: '+label:method==='GET'?'Viewed '+label:'Completed action: '+label;
 }
-module.exports={allowed,safeRecord,description,requestDescription};
+function postponement(before,after){
+ const {lagosDay}=require('./stayWindow');
+ const stay=row=>'Room '+safeRecord(row).room_number+' ('+lagosDay(new Date(row.start))+' to '+lagosDay(new Date(row.end))+')';
+ const booking=safeRecord(after);
+ return 'Postponed check-in for '+booking.guest_name+' (booking '+booking.reference_id+') from '+stay(before)+' to '+stay(after)+'. No additional charge. Balance unchanged.';
+}
+module.exports={postponement,allowed,safeRecord,description,requestDescription};
