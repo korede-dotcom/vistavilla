@@ -136,6 +136,7 @@ const staticOptions = {
     }
   }
 };
+app.use(require('./routes/SearchDiscovery'));
 app.use(express.static(path.join(__dirname, 'views'), staticOptions));
 // Register portal assets once, rather than adding middleware on every request.
 app.use(express.static(path.join(__dirname, 'views/portal'), staticOptions));

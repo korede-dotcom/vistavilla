@@ -1,0 +1,79 @@
+<%- include('partial/header',{title:'Bar · Vistavilla',email,roleName}) %>
+<%- include('partial/sidebar',{name}) %>
+<link rel="stylesheet" href="/css/bar.css">
+<% const money=n=>Number(n).toLocaleString('en-NG',{style:'currency',currency:'NGN'});
+const dateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const onHand=drinks.reduce((n,d)=>n+remaining(d),0); %>
+<div class="page-wrapper"><main class="content container-fluid bar" data-day="<%= today %>" data-token="<%= csrf %>" data-tab="<%= tab %>">
+<header><div><small>VISTAVILLA · BAR</small><h1>Bar service</h1></div>
+<nav aria-label="Bar sections">
+<% for(const [key,path,label] of [['sale','bar','New sale'],['stock','bar-all-drinks','Stock'],['history','bar-records','Sales history']]) { %>
+<a href="/portal/<%= path %>" <%- key===tab?'aria-current="page"':'' %>><%= label %></a>
+<% } %>
+</nav></header>
+<% if(tab==='history'){ %>
+<form class="bar-filter" action="/portal/bar-records">
+<label>From<input type="date" name="start" value="<%= start %>" max="<%= today %>" required></label>
+<label>To<input type="date" name="end" value="<%= end %>" max="<%= today %>" required></label>
+<button>View sales</button><a href="/portal/bar-records">Today</a>
+</form>
+<% } %>
+<p id="bar-confirmed" class="alert alert-success" role="status" hidden></p>
+<div class="bar-totals">
+<div><span><%= tab==='history'?'Sales in period':'Sales today' %></span><strong><%= money(revenue) %></strong></div>
+<div><span>Units sold</span><strong><%= units %></strong></div>
+<div><span>In stock now</span><strong><%= onHand %></strong></div>
+</div>
+<p class="bar-note">New sales day at midnight Lagos time · Stock carries over · <%= today %></p>
+<% if(tab!=='history'){ %>
+<div class="bar-layout">
+<section class="bar-panel">
+<h2><%= tab==='stock'?'Inventory':'Drinks' %></h2>
+<input id="bar-search" type="search" placeholder="Find a drink" aria-label="Find a drink">
+<div class="bar-grid">
+<% for(const d of drinks){ const left=remaining(d); %>
+<button type="button" class="bar-drink" data-id="<%= d.id %>" data-name="<%= d.name %>" data-left="<%= left %>" data-price="<%= d.price %>" data-version="<%= d.updatedAt.toISOString() %>" <%= !left && tab==='sale'?'disabled':'' %>>
+<strong><%= d.name %></strong><span><%= money(d.price) %></span>
+<small><%= left ? left+' left':'Sold out' %> · <%= tab==='stock'?'Edit':left?'Add +':'Restock' %></small>
+</button>
+<% } %>
+</div>
+<p id="bar-empty" <%= drinks.length?'hidden':'' %>>No drinks found. <a href="/portal/bar-create-drinks">Add a drink</a></p>
+</section>
+<form id="bar-order" class="bar-panel">
+<fieldset>
+<% if(tab==='sale'){ %>
+<h2>Current order</h2>
+<label>Customer or room<input name="customerName" maxlength="100" placeholder="Walk-in"></label>
+<div id="bar-lines" aria-live="polite"></div>
+<div class="bar-row"><strong>Total</strong><strong id="bar-total"></strong></div>
+<button type="submit" disabled>Record sale</button>
+<button type="reset" class="bar-clear">Clear order</button>
+<% } else { %>
+<h2 id="bar-heading">Add a drink</h2>
+<input type="hidden" name="id"><input type="hidden" name="version">
+<label>Drink name<input name="name" maxlength="100" required></label>
+<label>Unit price (₦)<input type="number" name="price" min="0.01" max="99999999.99" step=".01" required></label>
+<label>Units on hand<input type="number" name="totalStock" min="0" step="1" required></label>
+<p>Enter the physical count after restocking. Past sales stay unchanged.</p>
+<button type="submit">Save stock</button>
+<button type="reset" class="bar-clear">New drink</button>
+<% } %>
+</fieldset>
+<p role="alert" id="bar-message"></p>
+</form></div>
+<% } %>
+<section class="bar-panel bar-history"><div class="bar-row"><h2><%= tab==='history'?'Sales history':'Recent sales' %></h2>
+<% if(tab!=='history'){ %><a href="/portal/bar-records">All sales →</a><% } %></div>
+<% if(!logs.length){ %><p>No sales recorded for this period.</p><% } else { %>
+<div class="table-responsive"><table class="table"><thead><tr><th>Time · Lagos</th><th>Customer</th><th>Drink</th><th>Qty</th><th>Amount</th><th>Left</th><th>Staff</th></tr></thead>
+<tbody><% for(const row of tab==='history'?logs:logs.slice(0,8)){ %>
+<tr><td><%= dateFormat.format(row.createdAt) %></td><td><%= row.name %></td><td><%= row.drink_name %></td><td><%= row.quantity %></td><td><%= money(row.amount) %></td><td><%= row.stockAfterTransaction %></td><td><%= row.staff_name %></td></tr>
+<% } %></tbody></table></div><% } %>
+</section>
+</main></div>
+<% if(tab!=='history'||(start===today && end===today)){ %>
+<script defer src="/js/bar-day.js" data-remaining="<%= midnight-Date.now() %>"></script>
+<% } %>
+<script defer src="/js/bar.js"></script>
+<%- include('partial/footer') %>

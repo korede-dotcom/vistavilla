@@ -10,7 +10,7 @@
 <script src="/js/pwa.js?v=4"></script>
 <script src="/js/theme.js?v=1"></script>
 <meta charset="utf-8">
-<title>Vistavilla Apartment - Luxury Accommodation</title>
+<%- include('partials/search-head', {pagePath:'/', pageTitle:'Luxury Apartments in Onikan, Lagos | Vistavilla Apartments', summary:'Find a short stay or extended stay at Vistavilla Apartments on Campbell Street in Onikan, Lagos. Compare nightly rates, explore photos and check availability.'}) %>
 <!-- Stylesheets -->
 <link href="css/bootstrap.min.css" rel="stylesheet">
 <link href="css/flatpickr.min.css" rel="stylesheet">
@@ -373,7 +373,7 @@ line-height: 1;
       <div class="hero-text-content">
         <div class="hero-badge">
           <i class="fas fa-star"></i>
-          <span>Rated #1 Apartment in Lagos</span>
+          <span>Luxury Apartments in Onikan, Lagos</span>
         </div>
         <h1 class="hero-main-title">
           <span class="hero-title-line"><%= content.headline !== landingDefaults.headline ? content.headline : 'Experience Luxury Living' %></span>
@@ -496,11 +496,9 @@ line-height: 1;
       <div class="modern-about-content">
         <span class="section-badge">About Vistavilla Apartment</span>
         <div class="luxury-divider luxury-divider-left"></div>
-        <h2 class="text-shadow-luxury">Most Safe & Rated <span class="luxury-gradient-text">Luxury Apartment</span> in Lagos</h2>
-        <p class="luxury-text">Discover the top-rated and safest apartment in Lagos, where comfort meets security. Experience exceptional hospitality, world-class amenities, and a commitment to guest safety that sets us apart.</p>
-        <p class="luxury-text">Enjoy peace of mind during your stay, knowing you're in an apartment with a reputation for excellence and the highest standards of service in Lagos. Every detail is crafted to ensure your comfort and satisfaction.</p>
-
-
+        <h2 class="text-shadow-luxury">Choosing the best apartment in Lagos <span class="luxury-gradient-text">for your stay</span></h2>
+        <p class="luxury-text">Staying near Tafawa Balewa Square? Find Vistavilla Apartments at <a href="/page-contact"><%= content.address %></a>. For a short visit, check how close our Onikan location is to your plans on Lagos Island.</p>
+        <p class="luxury-text">For a longer stay or a family trip, <a href="/gallery">look through the apartment photos</a> and <a href="/rooms">compare guest capacity and nightly rates</a>. Enter your arrival and departure dates to see which apartments are available for your whole stay.</p>
       </div>
 
       <div class="modern-about-images modern-about-images-single">

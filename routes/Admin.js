@@ -11,7 +11,7 @@ const Room = require("../models/Room");
 const PaymentMode = require("../models/PaymentMode");
 const Staff = require("../models/Staff");
 const User = require("../models/User");
-const connectDB = require("../config/connectDB");
+
 const bcrypt = require("bcryptjs");
 const Drink = require("../models/Drinks");
 const DrinkLog = require("../models/DrinksLog");
@@ -88,6 +88,7 @@ routes.get("/dashboard/monthly-bookings",checkAuthCookie,async (req,res) => {
       });
 })
 routes.get("/dashboard",checkAuthCookie,async (req,res) => {
+      if (req.user.roleName === 'bar manager') return res.redirect('/portal/bar');
       const cautionFeesHeld = await require('../services/cautionFees').summary();
       const outstandingPayments = await PartPayment.sum('balance', { where: { payment_status: 'partial', balance: { [Op.gt]: 0 } } }) || 0;
       // Get today's date range
@@ -171,21 +172,8 @@ const distinctCustomer = await HotelBooking.findAll({
       group: ['guest_email'],
       raw: true
     });
-const barSummary = await DrinkLog.findAll({
-      where: {
-      
-        [Op.or]: [
-          sequelize.where(sequelize.fn('DATE', sequelize.col('createdAt')), currentDate),
-          sequelize.where(sequelize.fn('DATE', sequelize.col('createdAt')), currentDate)
-        ]
-      },
-      attributes: [
-        [sequelize.fn('SUM', sequelize.col('amount')), 'totalAmount']
-      ]
-    });
-   let barTotal = barSummary[0].get('totalAmount') || 0;
-
-
+   const barDay = require('../utils/barDay')();
+   const barTotal = Number(await DrinkLog.sum('amount',{where:barDay.where}) || 0);
    const totalDrink = await Drink.count({where:{}})
 
       // Get expenses data
@@ -212,6 +200,7 @@ const barSummary = await DrinkLog.findAll({
                   totalStaff:totalStaff,
                   customerCount:distinctCustomer.length,
                   todayBarSummary:barTotal,
+                  barMidnight:barDay.end.getTime(),
                   totalDrink:totalDrink,
                   totalAmountForWebOnline:totalAmountForWebOnline[0].dataValues,
                   totalAmountForReception:totalAmountForReception[0].dataValues,
@@ -1040,286 +1029,7 @@ routes.get("/info-promotion",checkAuthCookie,expressAsyncHandler(async  (req, re
       })
 }))
 
-routes.get("/bar",checkAuthCookie,expressAsyncHandler(async (req,res) => {
-      const drinks = await Drink.findAll({
-         
-      });
-      res.render("barRecent", {
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-            drinks:JSON.stringify(drinks)
-      })
-}))
-routes.get("/bar-buy-records",checkAuthCookie,expressAsyncHandler(async (req,res) => {
-      if (req.query.start && req.query.end) { 
-            const DrinkLogs = await DrinkLog.findAll({
-                  where: {createdAt: { [Op.gte]: req.query.start, [Op.lte]: req.query.end }},
-                  order: [
-                    ['createdAt', 'DESC']
-                  ]
-            });
-            res.render("barOlder", {
-                  name: req.user.name,
-                  email: req.user.email,
-                  roleName: req.user.roleName,
-                  logs:DrinkLogs
-            })
-            return
-      }
-      const DrinkLogs = await DrinkLog.findAll({
-            order: [
-              ['id', 'DESC']
-            ]
-      });
-      res.render("barOlder", {
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-            logs:DrinkLogs
-      })
-      return
-}))
-routes.get("/bar-records",checkAuthCookie,expressAsyncHandler(async (req,res) => {
-      if (req.query.start && req.query.end) { 
-            const startDate = new Date(req.query.start);
-const endDate = new Date(req.query.end);
-
-// Adjust endDate to include the full day (23:59:59)
-endDate.setHours(23, 59, 59, 999);
-            const DrinkLogs = await DrinkLog.findAll({
-                  where: {
-                        createdAt: {
-                              [Op.gte]: startDate,
-                              [Op.lte]: endDate,
-                          }
-                  },
-                  order: [
-                    ['createdAt', 'DESC']
-                  ]
-            });
-            const totalAmount = await DrinkLog.sum('amount', {
-                  where: {
-                      createdAt: {
-                          [Op.gte]: startDate,
-                          [Op.lte]: endDate,
-                      },
-                  },
-              });
-            console.log("🚀 ~ routes.get ~ totalAmount:", totalAmount)
-            
-           
-            res.render("all-bar-records", {
-                  name: req.user.name,
-                  email: req.user.email,
-                  roleName: req.user.roleName,
-                  logs:DrinkLogs,
-                  totalAmount: totalAmount,
-                  start: req.query.start,
-                  end: req.query.end,
-                  totalDrinksSold: DrinkLogs.length,
-                 
-
-            })
-            return
-      }
-      const startDate = new Date(); // Get the current date
-startDate.setHours(0, 0, 0, 0); // Set start time to 00:00:00
-
-const endDate = new Date(); // Get the current date
-endDate.setHours(23, 59, 59, 999);
-
-      const totalAmount = await DrinkLog.sum('amount', {
-            where: {
-                createdAt: {
-                    [Op.gte]: startDate,
-                    [Op.lte]: endDate,
-                },
-            },
-        });
-      const DrinkLogs = await DrinkLog.findAll({
-            order: [
-              ['id', 'DESC']
-            ]
-      });
-      res.render("all-bar-records", {
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-            logs:DrinkLogs,
-            totalAmount: totalAmount,
-            start: startDate,
-            end: endDate,
-            totalDrinksSold: DrinkLogs.length,
-      })
-      return
-}))
-routes.get("/bar-all-drinks",checkAuthCookie,expressAsyncHandler(async (req,res) => {
-      // Drink model
-// Drink.hasMany(DrinkLog, { foreignKey: 'drink_name' });
-
-
-//       const drinks = await Drink.findAll({
-//             attributes: [
-//               'id',
-//               'name',
-//               'totalStock',
-//               'price',
-//               // Calculate leftInStock: totalStock - SUM(quantity)
-//               [Sequelize.literal('totalStock - COALESCE(SUM(DrinkLogs.quantity), 0)'), 'leftInStock']
-//             ],
-//             include: [{
-//               model: DrinkLog,
-//               attributes: [] // We don't need any attributes from DrinkLog itself
-//             }],
-//             group: ['Drink.id'], // Group by Drink ID to aggregate correctly
-//             order: [['id', 'DESC']]
-//           });
-//           console.log("🚀 ~ routes.get ~ drinks:", drinks)
-          
-      
-      const drinks = await Drink.findAll({
-            order: [
-              ['id', 'DESC']
-            ]
-      });
-     return  res.render("all-drinks", {
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-            drinks:JSON.stringify(drinks)
-      })
-}))
-
-routes.get("/bar-create-drinks",checkAuthCookie,expressAsyncHandler(async(req,res) => {
-      return  res.render("test", {
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-      })
-}))
-
-routes.post("/bar-edit-drinks",checkAuthCookie,expressAsyncHandler(async(req,res) => {
-      console.log("��� ~ routes.post ~ req.body:", req.body)
-      // const findName = await Drink.findOne({where:{name:req.body.name}})
-      // if (findName) {
-      //       return res.status(400).json({
-      //             status: false,
-      //             message: 'Drink already exists',
-      //             name: req.user.name,
-      //             email: req.user.email,
-      //             roleName: req.user.roleName,
-      //       }) 
-      // }
-      const saveBar = await Drink.update({
-            name: req.body.name.toLowerCase(),
-            totalStock: req.body.totalStock,
-            price: req.body.price,
-            leftInStock:req.body.totalStock,
-            totalSales:0,
-       
-      },{where:{id:req.body.id}})
-      console.log("🚀 ~ routes.post ~ saveBar:", saveBar)
-      return res.status(201).json({
-            status: true,
-            message: 'Drink updated successfully',
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-      })
-}))
-routes.post("/bar-create-drinks",checkAuthCookie,expressAsyncHandler(async(req,res) => {
-      console.log("��� ~ routes.post ~ req.body:", req.body)
-      const findName = await Drink.findOne({where:{name:req.body.name}})
-      if (findName) {
-            return res.status(400).json({
-                  status: false,
-                  message: 'Drink already exists',
-                  name: req.body.name.toLowerCase(),
-                  email: req.user.email,
-                  roleName: req.user.roleName,
-            }) 
-      }
-      const saveBar = await Drink.create({
-            name: req.body.name.toLowerCase(),
-            totalStock: req.body.totalStock,
-            price: req.body.price,
-       
-      })
-      return res.status(201).json({
-            status: true,
-            message: 'Drink added successfully',
-            data: saveBar,
-            name: req.user.name,
-            email: req.user.email,
-            roleName: req.user.roleName,
-      })
-}))
-routes.post("/bar-buy", checkAuthCookie, expressAsyncHandler(async (req, res) => {
-      const transaction = await connectDB.transaction();
-      const { customerName, cart } = req.body;  // Extract the customerName and cart
-    
-      try {
-        // Check if cart is an array and contains items
-        if (!Array.isArray(cart) || cart.length === 0) {
-          return res.status(400).json({ status: false, message: 'Cart is empty' });
-        }
-    
-        // Process each item in the cart
-        for (const item of cart) {
-          const { id, name, quantity, total } = item;
-    
-          // Find the drink by ID
-          const drink = await Drink.findOne({ where: { id } }, { transaction });
-          if (!drink) {
-            throw new Error(`Drink with ID ${id} not found`);
-          }
-    
-          // Calculate the updated stock
-          const updatedStock = drink.totalStock - quantity;
-          const updateSales = drink.totalSales + quantity;
-          if (updatedStock < 0) {
-            throw new Error(`Insufficient stock for ${name}`);
-          }
-    
-          // Update the drink's stock
-      //     await drink.update({ totalStock: updatedStock }, { transaction });
-          await drink.update({ leftInStock: drink.totalStock - quantity,totalSales: updateSales}, { transaction });
-    
-          // Create a log entry for the transaction
-          await DrinkLog.create({
-            name: customerName,        // Customer name from request body
-            amount: total,             // Total amount for the drink
-            drink_name: name,          // Drink name
-            quantity: quantity,        // Quantity of drinks purchased
-            stockAfterTransaction: drink.totalStock - quantity,
-            staff_name: req.user.name, // Staff name from authenticated user
-          }, { transaction });
-        }
-    
-        // Commit the transaction after processing all items
-        await transaction.commit();
-    
-        // Respond with success
-        return res.status(201).json({
-          status: true,
-          message: 'Drinks processed successfully',
-          name: req.user.name,
-          email: req.user.email,
-          roleName: req.user.roleName,
-        });
-    
-      } catch (error) {
-        // Rollback the transaction if an error occurs
-        await transaction.rollback();
-    
-        // Log the error for debugging purposes
-        console.error('Error processing cart:', error);
-    
-        // Return a 500 status with the error message
-        return res.status(500).json({ status: false, message: error.message });
-      }
-    }));
+routes.use(require('./Bar'));
 
 routes.get("/forgot-password",expressAsyncHandler(async (req,res) => {
       res.render("forgot-password")

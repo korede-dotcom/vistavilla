@@ -1,0 +1,23 @@
+<% const origin = typeof siteOrigin === 'string' ? siteOrigin : 'https://vistavillaapartments.org'; %>
+<title><%= pageTitle %></title>
+<meta name="description" content="<%= summary %>">
+<link rel="canonical" href="<%= origin + pagePath %>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vistavilla Apartments">
+<meta property="og:title" content="<%= pageTitle %>">
+<meta property="og:description" content="<%= summary %>">
+<meta property="og:url" content="<%= origin + pagePath %>">
+<meta property="og:image" content="<%= origin %>/images/most-rated.jpg">
+<% if (pagePath === '/') {
+  const lodging = {
+    '@context':'https://schema.org', '@type':'LodgingBusiness',
+    '@id':origin + '/#property', name:'Vistavilla Apartments', url:origin + '/',
+    image:origin + '/images/most-rated.jpg', description:summary,
+    telephone:content.phone, email:content.email,
+    address:{'@type':'PostalAddress',streetAddress:content.address.split(',')[0].trim(),
+      addressLocality:'Onikan, Lagos',addressRegion:'Lagos',addressCountry:'NG'},
+    hasMap:'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(content.address)
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(lodging).replace(/</g,'\\u003c') %></script>
+<% } %>

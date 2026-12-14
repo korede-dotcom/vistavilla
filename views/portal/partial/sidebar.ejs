@@ -9,7 +9,12 @@
                     </a>
                 </li>
                 <li class="list-divider"></li>
+<% if (['bar manager','hotelmanager','ceo'].includes(roleName)) { %>
+<li><a href="/portal/bar"><i class="fas fa-cocktail"></i><span>Bar</span></a></li>
+<% } %>
+<% if (roleName !== 'bar manager') { %>
 <li><a href="/portal/part-payments"><i class="fas fa-money-bill-wave"></i><span>Part Payments / Extends</span></a></li>
+<% } %>
                 <% if (['ceo','hotelmanager'].includes(roleName)) { %>
                 <li><a href="/portal/activity-logs"><i class="fas fa-history"></i><span>Activity Logs</span></a></li>
                 <% } %>
