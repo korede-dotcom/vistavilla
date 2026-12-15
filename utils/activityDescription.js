@@ -23,6 +23,7 @@ function description(action,model,data={},fields=[],id){
   if(fields.includes('status')&&['success','confirmed'].includes(data.status)&&!fields.some(field=>['amount','balance','amount_paid','night','end'].includes(field)))return 'Validated booking'+booking;
   return 'Edited booking'+booking+(data.amount!==undefined?' — total '+money(data.amount):'')+(data.balance!==undefined?', balance '+money(data.balance):'');
  }
+ if(model==='DrinkLog' && fields.includes('voidedAt'))return 'Removed bar sale #'+id+' · '+money(Number(data.amount)*100)+' · Stock restored';
  if(model==='expense')return verb+' expense'+(data.expense_name?' “'+data.expense_name+'”':'')+(data.amount!==undefined?' — '+money(data.amount):'');
  if(model==='damage')return verb+' damage report'+room+(data.amount!==undefined?' — '+money(data.amount):'');
  if(model==='roomtransfer')return 'Transferred '+(data.guest_name||'guest')+' from Room '+(data.old_room_number||'?')+' to Room '+(data.new_room_number||'?')+reference+(data.new_total!==undefined?' — new total '+money(data.new_total):'');

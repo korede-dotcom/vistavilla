@@ -25,7 +25,6 @@ const signToken = async (data) => {
 };
 
 const createSendToken = async (user, statusCode, res) => {
-  console.log("🚀 ~ file: token-repo.js:26 ~ createSendToken ~ user:", user)
   const token = await signToken(user);
 
   // Remove the password field from the user object
@@ -96,9 +95,7 @@ const sendResetPasswordToken = async (email) => {
        User.belongsTo(Manager,{foreignKey:"_id"})
 
      const user = await User.findOne({ where: { email:email } });
-     console.log("🚀 ~ sendResetPasswordToken ~ user:", user)
      const manager = await Staff.findOne({where:{user_id:user._id}})
-     console.log("🚀 ~ sendResetPasswordToken ~ manager:", manager)
  
      if (!user) {
       throw new Error('User not found.');
@@ -148,7 +145,6 @@ const sendResetPasswordToken = async (email) => {
     
   
   
-     console.log("🚀 ~ sendResetPasswordToken ~ sendEmail:", sendEmail)
  
      return await ResetPassword.create({ user_id: user._id, token:token });
     

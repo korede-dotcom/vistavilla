@@ -4,6 +4,11 @@ const Drink = require('./Drinks');
 const sequelize = connectDb;
 
 const DrinkLog = sequelize.define('DrinkLog', {
+  // Historical sales predate stable drink and seller IDs.
+  drinkId: DataTypes.INTEGER,
+  sellerId: DataTypes.UUID,
+  voidedAt: DataTypes.DATE,
+  voidedBy: DataTypes.UUID,
   name: {
     type: DataTypes.STRING,
     allowNull: false
@@ -32,6 +37,6 @@ const DrinkLog = sequelize.define('DrinkLog', {
 
 
 
-DrinkLog.sync({alter:true});
+// Table and additive migrations are awaited by ensureStartupSchema.
 
 module.exports = DrinkLog;

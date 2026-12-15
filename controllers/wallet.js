@@ -7,7 +7,6 @@ const getWallets = async (req,res,next) => {
     const pageSize = req.query.pageSize || 10;
     const superAgent_id = req.user.superAgent_id
     const id = req.query.id
-    console.log(superAgent_id)
     
     try {
         const { allAgentWallet,pages,count} = await getAgentWallets(superAgent_id,id,page,pageSize)

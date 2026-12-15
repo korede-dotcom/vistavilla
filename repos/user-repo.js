@@ -5,7 +5,6 @@ const connectDB = require("../config/connectDB");
 const Branch = require('../models/Branch');
 class UserRepository {
     async create(user) {
-      console.log("🚀 ~ file: user-repo.js:8 ~ UserRepository ~ create ~ user:", user)
       let transaction
       transaction = await connectDB.transaction()
     try {
@@ -76,7 +75,6 @@ class UserRepository {
   }
 
  async approve (body) {
-    console.log("🚀 ~ UserRepository ~ approve ~ body:", body)
     try {
       const user = await User.findByPk(body.id);
       if (!user) {

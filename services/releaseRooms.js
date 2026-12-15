@@ -1,4 +1,5 @@
 'use strict';
+const {randomUUID}=require('crypto');
 const db=require('../config/connectDB'),Booking=require('../models/HotelBooking'),Rooms=require('../models/RoomNumbers'),Log=require('../models/ActivityLog');
 const {Op}=require('sequelize'),stay=require('../utils/stayWindow');
 const {currentWhere, roomKey} = require('./currentStays');
@@ -21,9 +22,10 @@ async function pickUpStays(now) {
    if (!room) return;
    if (!room.status) await room.update({status:true}, {transaction});
    if (booking.checked_in) return;
-   await booking.update({checked_in:true, checked_in_by:'System'}, {transaction,automaticStay:'check-in'});
-   await Log.create({actor_name:'System', action:'update', resource:'hotelbooking',
-    record_id:booking.reference_id, description:'Automatically checked in booking '+booking.reference_id+' for Room '+room.room_number,
+   const stayEventId=randomUUID();
+   await booking.update({checked_in:true, checked_in_by:'System'}, {transaction,stayEventId,automaticStay:'check-in'});
+   await Log.create({request_id:stayEventId,actor_name:'System', action:'update', resource:'hotelbooking',
+    record_id:String(booking.id), description:'Automatically checked in booking '+booking.reference_id+' for Room '+room.room_number,
     outcome:'success', fields:['checked_in','checked_in_by']}, {transaction});
   });
  }
@@ -41,7 +43,8 @@ module.exports=async function releaseRooms(now=new Date()){
    const booking=await Booking.findOne({where:{id:candidate.id},...options});
    if(!booking||booking.checked_out||!stay.statuses.includes(booking.status)||stay.checkoutAt(booking.end)>now)return;
    const room=await Rooms.findOne({where:booking.room_id?{_id:booking.room_id}:{room_number:booking.room_number},...options});
-   await booking.update({checked_out:true},{transaction,automaticStay:'checkout'});
+   const stayEventId=randomUUID();
+   await booking.update({checked_out:true},{transaction,stayEventId,automaticStay:'checkout'});
    let occupied=true;
    if(room){
     const active=await Booking.findOne({where:{[Op.and]:[currentWhere(now)],
@@ -49,7 +52,7 @@ module.exports=async function releaseRooms(now=new Date()){
     occupied=Boolean(active);
     if(room.status!==occupied)await room.update({status:occupied},{transaction});
    }
-   await Log.create({actor_name:'System',action:'update',resource:'hotelbooking',record_id:booking.reference_id,description:`Automatically checked out ${booking.guest_name} from Room ${booking.room_number} (${booking.reference_id}) at the 11:59 AM Lagos checkout deadline. ${occupied?'Room occupancy preserved.':'Room released.'} Payment balances unchanged.`,outcome:'success',fields:['checked_out']},{transaction});
+   await Log.create({request_id:stayEventId,actor_name:'System',action:'update',resource:'hotelbooking',record_id:String(booking.id),description:`Automatically checked out ${booking.guest_name} from Room ${booking.room_number} (${booking.reference_id}) at the 11:59 AM Lagos checkout deadline. ${occupied?'Room occupancy preserved.':'Room released.'} Payment balances unchanged.`,outcome:'success',fields:['checked_out']},{transaction});
    released++;
   });
  }

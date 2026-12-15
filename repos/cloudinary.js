@@ -83,7 +83,6 @@ class CloudinaryRepo {
           console.log('Cloudinary delete error:', error);
           reject(error);
         } else {
-          console.log('Cloudinary delete result:', result);
           resolve(result);
         }
       });

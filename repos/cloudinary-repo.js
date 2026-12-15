@@ -18,7 +18,6 @@ const cloudinaryMultipleRepo = createMultipleCloudinaryRepo(
 
 // Use cloudinaryRepo methods in your Node.js application
 cloudinaryRepo.list().then((result) => {
-  console.log(result);
 });
 
 app.post('/upload', cloudinaryRepo.uploadParser, (req, res) => {

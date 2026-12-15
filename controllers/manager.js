@@ -47,7 +47,6 @@ const getAllAgents = async (req,res,next)=>{
     const page = req.query.page || 1;
     const pageSize = req.query.pageSize || 10;
     const agentManger_id = req.user.agentManger_id
-    console.log("🚀 ~ file: manager.js:31 ~ getAllAgents ~ agentManger_id", agentManger_id)
     // console.log(superAgent_id)
 
         try {
@@ -133,7 +132,6 @@ const managerCreateAgentCSV = async (req,res)=> {
     await walletlogs.save()
     await user.save()
     
-    console.log("🚀 ~ file: User.js:166 ~ agentInstance ~ user,agent,newWallet,agentpoint", user,agent,wallet)
     return {agent:{user,agent,wallet}}
              
             

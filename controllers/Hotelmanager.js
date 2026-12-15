@@ -78,7 +78,6 @@ const getBookings = asynchandler( async (req,res) => {
         
     }else{
         const pkgs = await hotelConfigRepository.Bookings()
-        console.log("🚀 ~ file: Hotelmanager.js:70 ~ getBookings ~ pkgs:", pkgs)
         return res.status(200).json({
             message:"hotel pkgs fetched",
             data:{
@@ -108,7 +107,6 @@ const clientHotelRoom = asynchandler(async (req,res) => {
       }
     });
 
-    console.log("🚀 ~ clientHotelRoom ~ activeMarquees:", activeMarquees);
 
     // Get active pricing configurations
     const PricingConfig = require('../models/PricingConfig');
@@ -209,7 +207,6 @@ const gallery = asynchandler(async (req,res) => {
 })
 
 const paymentResult = asynchandler(async (req, res) => {
-    console.log("===========", req.query);
 
         const findBookings = await HotelBooking.findOne({
             where: { reference_id: req.query.reference.toString().trim() }
@@ -230,7 +227,6 @@ const paymentResult = asynchandler(async (req, res) => {
               },
             }
           );
-          console.log("🚀 ~ res.status ~ response.data.data:", response.data.data.status,response.data.data.data)
           if (response.data.data.status !== "success") {
             return res.render("failed", { booking:findBookings });  
           }
@@ -356,7 +352,6 @@ const clientRoom = asynchandler(async (req, res) => {
       }
     });
 
-    console.log("🚀 ~ clientRoom ~ activePricingConfigs:", activePricingConfigs.length);
 
     if (req.query.id) {
         const { id } = req.query;
@@ -374,8 +369,6 @@ const clientRoom = asynchandler(async (req, res) => {
           return configCategoryId === parseInt(id);
         });
 
-        console.log("🚀 ~ clientRoom ~ category_id:", id);
-        console.log("🚀 ~ clientRoom ~ specialPricing:", specialPricing ? (specialPricing.dataValues || specialPricing) : null);
 
         let categoryData;
         if (selected) {
@@ -400,7 +393,6 @@ const clientRoom = asynchandler(async (req, res) => {
           };
         }
 
-        console.log("🚀 ~ clientRoom ~ categoryData:", categoryData);
 
         return res.render('room-details-one', {
           category: categoryData,
@@ -423,7 +415,6 @@ const clientRoom = asynchandler(async (req, res) => {
 
       if (specialPricing) {
         const pricingData = specialPricing.dataValues || specialPricing;
-        console.log("🚀 ~ Found special pricing for category:", baseData._id, "Price:", pricingData.special_price);
         return {
           ...baseData,
           originalPrice: baseData.price,
@@ -439,7 +430,6 @@ const clientRoom = asynchandler(async (req, res) => {
       };
     }).filter(cat => cat !== null);
 
-    console.log("🚀 ~ clientRoom ~ categoriesWithPricing:", categoriesWithPricing.map(c => ({id: c._id, hasSpecial: c.hasSpecialPrice, price: c.price})));
 
     return res.render('rooms', {
       categories: categoriesWithPricing,
@@ -609,7 +599,6 @@ const approve = asynchandler( async (req,res) => {
 const createhotelpkg = asynchandler(async (req,res) => {
  
   const upload = await cloudinaryRepo.uploadMany(req.files)
-  console.log("🚀 ~ file: Hotelmanager.js:77 ~ createhotelpkg ~ upload:", upload)
    const imageObject = upload.map(url => {
        return {        
            secure_url: url.secure_url,
@@ -664,7 +653,6 @@ const createhotelpkgCat = asynchandler(async (req,res) => {
 //     })
 //    }
 
-console.log("🚀 ~ createhotelpkgCat ~ req.body.imageUrls:", req.body.imageUrls)
     const createeventpackage = await hotelConfigRepository.create(req.body)
     return res.status(200).json({
         status:true,

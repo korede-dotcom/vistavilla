@@ -38,7 +38,6 @@ class GymConfigRepository {
     }
   }
   async findAllActiveByBranch (branch) {
-    console.log("🚀 ~ file: gym-manager-repo.js:41 ~ GymConfigRepository ~ findAllActiveByBranch ~ branch:", branch)
     try {
       const allGymConfigs = await GymConfig.findAll({where:{status:true,branch:branch},order: [['createdAt', 'DESC']]});
       return allGymConfigs;

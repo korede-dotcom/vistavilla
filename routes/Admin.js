@@ -38,6 +38,7 @@ const fs = require('fs');
 routes.use('/landing-settings', require('./Landing'));
 routes.use('/reception-notes', require('./ReceptionNotes'));
 routes.use('/caution-fees', require('./CautionFees'));
+routes.use('/messages', require('./StaffMessages'));
 routes.use('/reception-push', require('./ReceptionPush'));
 routes.use('/activity-logs', require('./ActivityLogs'));
 routes.use('/extend-stay', require('./StayExtension'));
@@ -80,7 +81,6 @@ routes.get("/dashboard/monthly-bookings",checkAuthCookie,async (req,res) => {
             group: [sequelize.fn('DATE_TRUNC', 'week', sequelize.col('createdAt'))],
             order: [[sequelize.fn('DATE_TRUNC', 'week', sequelize.col('createdAt')), 'ASC']]
           });
-          console.log("🚀 ~ routes.get ~ weeklyData:", weeklyData)
           
       
           
@@ -124,7 +124,6 @@ const totalAmountForWebOnline = await HotelBooking.findAll({
         [sequelize.fn('SUM', sequelize.col('amount')), 'totalAmount']
       ]
     });
-    console.log("🚀 ~ routes.get ~ totalAmountForWebOnline:", totalAmountForWebOnline[0].dataValues)
     
     const totalAmountForReception = await HotelBooking.findAll({
       where: {
@@ -140,7 +139,6 @@ const totalAmountForWebOnline = await HotelBooking.findAll({
         [sequelize.fn('SUM', sequelize.col('amount')), 'totalAmount']
       ]
     });
-    console.log("🚀 ~ routes.get ~ totalAmountForReception:", totalAmountForReception)
 const totalAmount = await HotelBooking.findAll({
   where: {
     status: 'success',
@@ -161,7 +159,6 @@ const availableroomCount = await RoomNumber.count({where:{status:false}})
 const roomCount = await RoomNumber.count({where:{}})
 
 
-console.log(`Total amount for bookings with status 'success' on ${currentDate}: ${total}`);
 const totalStaff = await Staff.count({where:{status:true}})
 const distinctCustomer = await HotelBooking.findAll({
       attributes: [
@@ -175,7 +172,7 @@ const distinctCustomer = await HotelBooking.findAll({
       raw: true
     });
    const barDay = require('../utils/barDay')();
-   const barTotal = Number(await DrinkLog.sum('amount',{where:barDay.where}) || 0);
+   const barTotal = Number(await DrinkLog.sum('amount',{where:{...barDay.where,voidedAt:null}}) || 0);
    const totalDrink = await Drink.count({where:{}})
 
       // Get expenses data
@@ -234,7 +231,6 @@ routes.get("/add-room-category",checkAuthCookie,async (req,res) => {
 routes.get("/room-category",checkAuthCookie,async (req,res) => {
       if(req.query.type === "delete" && req.query.id) {
             const catego = await RoomRepo.deletecategory(req.query.id)
-            console.log("🚀 ~ routes.get ~ catego:", catego)
             const categories = await RoomRepo.roomCategorys()
                 return  res.render('roomcategory', {
                     name: req.user.name ,
@@ -268,23 +264,14 @@ routes.post("/edit-room-category",checkAuthCookie,async (req,res) => {
         const categoryId = req.query.id;
         const updateData = { ...req.body };
 
-        console.log("🔄 Updating category:", categoryId);
-        console.log("📦 Update data received:", {
-          hasNewImages: !!updateData.newImages,
-          newImagesCount: updateData.newImages?.length || 0,
-          hasDeletedImages: !!updateData.deletedImages,
-          deletedImagesCount: updateData.deletedImages?.length || 0
-        });
 
         // Get current category to access existing pictures
         const currentCategory = await RoomRepo.categoryById(categoryId);
         let currentPictures = currentCategory.dataValues.picture || [];
 
-        console.log("📸 Current pictures count:", currentPictures.length);
 
         // Handle deleted images
         if (updateData.deletedImages && Array.isArray(updateData.deletedImages)) {
-          console.log("🗑️ Deleting images:", updateData.deletedImages);
           for(const photo of updateData.deletedImages) {
             if(!currentPictures.includes(photo))return res.status(400).json({status:false,message:'Category photo not found.'});
           }
@@ -296,7 +283,6 @@ routes.post("/edit-room-category",checkAuthCookie,async (req,res) => {
 
         // Handle new images
         if (updateData.newImages && Array.isArray(updateData.newImages)) {
-          console.log("➕ Adding new images:", updateData.newImages);
           currentPictures = [...currentPictures, ...updateData.newImages];
           delete updateData.newImages;
         }
@@ -304,18 +290,14 @@ routes.post("/edit-room-category",checkAuthCookie,async (req,res) => {
         // Update pictures array
         updateData.picture = currentPictures;
 
-        console.log("📸 Final pictures count:", currentPictures.length);
-        console.log("💾 Saving to database...");
 
         // Update category
         const categories = await RoomRepo.editcategory(categoryId, updateData);
 
-        console.log("✅ Update result:", categories);
 
         if (categories && categories.length > 0) {
           // Verify the update by fetching the category again
           const updatedCategory = await RoomRepo.categoryById(categoryId);
-          console.log("✅ Verified pictures count:", updatedCategory.dataValues.picture?.length || 0);
 
           return res.json({
             status: true,
@@ -377,7 +359,6 @@ routes.get("/all-booking",checkAuthCookie,async (req, res) => {
       const endDate = new Date(); // Get the current date
       endDate.setHours(23, 59, 59, 999);
       const bookings = await HotelBooking.findAll({order: [['createdAt', 'DESC']]})
-      console.log("🚀 ~ routes.get ~ bookings:", bookings)
       
       const totalAmount = await HotelBooking.sum('amount', {
             where: {
@@ -389,7 +370,6 @@ routes.get("/all-booking",checkAuthCookie,async (req, res) => {
 
             },
         });
-        console.log("🚀 ~ routes.get ~ totalAmount:", totalAmount)
     
 
       if (req.query.start && req.query.end) { 
@@ -408,8 +388,6 @@ routes.get("/all-booking",checkAuthCookie,async (req, res) => {
       
                   },
               });
-              console.log("🚀 ~ routes.get ~ totalAmount:", totalAmount)
-            console.log("🚀 ~ routes.get ~ totalAmount:", totalAmount)
             const bookings = await HotelBooking.findAll({
                   where: {
                         createdAt: {
@@ -614,7 +592,6 @@ routes.get('/bookings-csv', async (req, res) => {
                     //   ['createdAt', 'DESC']
                     // ]
               });
-          console.log("🚀 ~ routes.get ~ bookings:", bookings)
   
   
           // Format data
@@ -809,7 +786,6 @@ routes.post("/check-in", checkAuthCookie, expressAsyncHandler( async (req, res) 
             group: ['guest_email'],
             raw: true
           });
-          console.log("🚀 ~ routes.get ~ distinctCustomer:", distinctCustomer)
           
      return res.render('all-customer', {
         name: req.user.name,
@@ -824,7 +800,6 @@ routes.post("/check-in", checkAuthCookie, expressAsyncHandler( async (req, res) 
         const updatePaymentMode = await PaymentMode.update({status:req.query.status},{where: {_id: req.query.id}})
         if (updatePaymentMode) {
             const findPaymentMode = await PaymentMode.findAll()
-            console.log("🚀 ~ routes.get ~ findPaymentMode:", findPaymentMode)
             return res.render('payment-mode', {
                   name: req.user.name,
                   email: req.user.email,
@@ -1365,7 +1340,6 @@ routes.get("/api/pricing/category/:categoryId", checkAuthCookie, expressAsyncHan
   const { categoryId } = req.params;
   const { date } = req.query; // Expected format: YYYY-MM-DD
 
-  console.log(`🔍 Fetching pricing for category ${categoryId} on date ${date}`);
 
   const bookingDate = date ? new Date(date) : new Date();
   const pricingInfo = await pricingConfigRepo.getPriceForCategory(categoryId, bookingDate);
@@ -1426,7 +1400,6 @@ routes.post('/transfer-room', checkAuthCookie, expressAsyncHandler(async (req, r
 routes.get("/room-transfer-history", checkAuthCookie, expressAsyncHandler(async (req, res) => {
   const { reference_id } = req.query;
 
-  console.log('🔍 Fetching transfer history for reference_id:', reference_id);
 
   let whereClause = {};
   if (reference_id) {
@@ -1438,7 +1411,6 @@ routes.get("/room-transfer-history", checkAuthCookie, expressAsyncHandler(async 
     order: [['createdAt', 'DESC']]
   });
 
-  console.log('📊 Found transfers:', transfers.length);
 
   return res.status(200).json({
     status: true,

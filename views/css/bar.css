@@ -41,3 +41,5 @@
 .bar-history table{white-space:nowrap;color:inherit}
 @media(max-width:800px){.bar-layout{grid-template-columns:1fr}.bar-totals{grid-template-columns:1fr 1fr;gap:8px}.bar-totals>div:first-child{grid-column:1/-1}.bar-panel,.bar-totals>div{padding:14px}.bar nav a{padding:10px}.bar-grid{max-height:40vh;grid-template-columns:repeat(2,minmax(0,1fr))}}
 html[data-theme="dark"] .bar{--bar-text:#f5f7fa;--panel:#181e24;--border:#35414b;--muted:#c0cad2;--tint:#232c33;--accent:#87deca}
+.bar button.bar-remove{background:#fff0ee;color:#9d2b26;min-height:42px;border:1px solid #f1c5c0}
+.bar #sale-error:not(:empty){padding:12px;background:#fff0ee;color:#9d2b26;border-radius:10px}

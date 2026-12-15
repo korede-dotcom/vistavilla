@@ -24,7 +24,6 @@ const getActive = asynchandler( async (req,res) => {
 });
 
 const create = asynchandler( async (req,res) => {
-    console.log("🚀 ~ file: Branch.js:27 ~ create ~ req:", req.user)
     
     if(req.user.role_id === 1){
         const createbranch = await Branchrepo.createBranch({...req.body,status:true})

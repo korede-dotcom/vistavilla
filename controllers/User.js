@@ -24,7 +24,6 @@ const createCEO = asynchandler( async (req,res) => {
 });
 
 const createUsers = asynchandler( async (req,res) => {
-    console.log("🚀 ~ file: User.js:27 ~ createUsers ~ req:", req)
   
     const ceo = await UserRepository.create({...req.body,password:'SMfileopen',branch_id:req.user.branch_id ? req.user.branch_id : (req.body.branch_id) ? req.body.branch_id : 0 })
     
@@ -38,7 +37,6 @@ const createUsers = asynchandler( async (req,res) => {
 });
 
 const updateUsers = asynchandler( async (req,res) => {
-    console.log("🚀 ~ file: User.js:27 ~ createUsers ~ req:", req.query.id)
   
     const ceo = await UserRepository.update({...req.body,branch_id:req.user.branch_id ? req.user.branch_id : (req.body.branch_id) ? req.body.branch_id : 0 ,id:req.query.id})
     

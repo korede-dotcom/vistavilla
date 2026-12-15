@@ -1,13 +1,13 @@
 <%- include('partial/header',{title:'Bar · Vistavilla',email,roleName}) %>
 <%- include('partial/sidebar',{name}) %>
-<link rel="stylesheet" href="/css/bar.css?v=2">
+<link rel="stylesheet" href="/css/bar.css?v=3">
 <% const money=n=>Number(n).toLocaleString('en-NG',{style:'currency',currency:'NGN'});
 const dateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const onHand=drinks.reduce((n,d)=>n+remaining(d),0); %>
 <div class="page-wrapper bar-page"><main class="content container-fluid bar" data-day="<%= today %>" data-token="<%= csrf %>" data-tab="<%= tab %>">
 <header><div><small>VISTAVILLA · BAR</small><h1>Bar service</h1></div>
 <nav aria-label="Bar sections">
-<% for(const [key,path,label] of [['sale','bar','New sale'],['stock','bar-all-drinks','Stock'],['history','bar-records','Sales history']]) { %>
+<% for(const [key,path,label] of [['sale','bar','New sale'],['stock','bar-all-drinks','Stock'],['history','bar-records','Sales history']]) { if(key==='stock'&&!canManage)continue; %>
 <a href="/portal/<%= path %>" <%- key===tab?'aria-current="page"':'' %>><%= label %></a>
 <% } %>
 </nav></header>
@@ -38,7 +38,7 @@ const onHand=drinks.reduce((n,d)=>n+remaining(d),0); %>
 </button>
 <% } %>
 </div>
-<p id="bar-empty" <%= drinks.length?'hidden':'' %>>No drinks found. <a href="/portal/bar-create-drinks">Add a drink</a></p>
+<p id="bar-empty" <%= drinks.length?'hidden':'' %>>No drinks found. <% if(canManage){ %><a href="/portal/bar-create-drinks">Add a drink</a><% } %></p>
 </section>
 <form id="bar-order" class="bar-panel">
 <fieldset>
@@ -65,15 +65,20 @@ const onHand=drinks.reduce((n,d)=>n+remaining(d),0); %>
 <% } %>
 <section class="bar-panel bar-history"><div class="bar-row"><h2><%= tab==='history'?'Sales history':'Recent sales' %></h2>
 <% if(tab!=='history'){ %><a href="/portal/bar-records">All sales →</a><% } %></div>
+<p class="bar-note"><%= canManage?'You can remove sales':'You can remove your own sales' %> for three hours. Removing a sale restores its stock.</p>
+<p id="sale-error" role="alert"></p>
 <% if(!logs.length){ %><p>No sales recorded for this period.</p><% } else { %>
-<div class="table-responsive"><table class="table"><thead><tr><th>Time · Lagos</th><th>Customer</th><th>Drink</th><th>Qty</th><th>Amount</th><th>Left</th><th>Staff</th></tr></thead>
+<div class="table-responsive"><table class="table"><thead><tr><th>Time · Lagos</th><th>Customer</th><th>Drink</th><th>Qty</th><th>Amount</th><th>Left</th><th>Staff</th><th>Action</th></tr></thead>
 <tbody><% for(const row of tab==='history'?logs:logs.slice(0,8)){ %>
-<tr><td><%= dateFormat.format(row.createdAt) %></td><td><%= row.name %></td><td><%= row.drink_name %></td><td><%= row.quantity %></td><td><%= money(row.amount) %></td><td><%= row.stockAfterTransaction %></td><td><%= row.staff_name %></td></tr>
+<tr><td><%= dateFormat.format(row.createdAt) %></td><td><%= row.name %></td><td><%= row.drink_name %></td><td><%= row.quantity %></td><td><%= money(row.amount) %></td><td><%= row.stockAfterTransaction %></td><td><%= row.staff_name %></td>
+<td><% const available=timeToRemove(row); if(available){ %>
+<button type="button" class="bar-remove" data-sale="<%= row.id %>" data-time="<%= available %>" data-summary="<%= row.quantity %> × <%= row.drink_name %> · <%= money(row.amount) %>">Remove sale</button>
+<% }else{ %><span class="text-muted">Locked</span><% } %></td></tr>
 <% } %></tbody></table></div><% } %>
 </section>
 </main></div>
 <% if(tab!=='history'||(start===today && end===today)){ %>
 <script defer src="/js/bar-day.js" data-remaining="<%= midnight-Date.now() %>"></script>
 <% } %>
-<script defer src="/js/bar.js"></script>
+<script defer src="/js/bar.js?v=2"></script>
 <%- include('partial/footer') %>

@@ -27,7 +27,6 @@ const getPkgs = asynchandler( async (req,res) => {
 
 const getPendingPkgs = asynchandler( async (req,res) => {
     if (req.user) {
-        console.log("🚀 ~ file: Gymmanager.js:27 ~ getPendingPkgs ~ req:", req)
         const pkgs = await GymConfigRepository.findAllPendingByBranch(req.user.branch)
         return res.status(200).json({
             message:"pkgs fetched",

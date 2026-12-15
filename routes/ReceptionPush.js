@@ -7,7 +7,8 @@ const {PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 
 router.use(require('../middleware/checkAuthCookie'), (req,res,next) => {
   res.set('Cache-Control','no-store');
-  if (!['ceo','hotelmanager'].includes(req.user.roleName)) return res.sendStatus(403);
+  req.alertScope = {userId:req.user._id};
+  if (!['ceo','hotelmanager'].includes(req.user.roleName)) req.alertScope.threadId = {[Op.ne]:null};
   if (req.method !== 'GET' && (!req.is('application/json') ||
       req.get('Sec-Fetch-Site') === 'cross-site')) return res.sendStatus(403);
   next();
@@ -20,9 +21,9 @@ function bookingIds(logs) {
     .map(log=>Number(log.record_id)).filter(n=>Number.isSafeInteger(n) && n>0))];
 }
 router.get('/inbox', handle(async (req,res) => {
-  const where = {userId:req.user._id};
+  const where = req.alertScope;
   const alerts = await ReceptionAlert.findAll({where, order:[['id','DESC']], limit:30,
-    raw:true,attributes:['id','title','body','createdAt','read','eventId']});
+    raw:true,attributes:['id','title','body','createdAt','read','eventId','threadId']});
   // Resolve the entire inbox in two queries. Keep guest information off the lock screen.
   const events = alerts.map(a=>a.eventId).filter(Boolean);
   const logs = events.length ? await require('../models/ActivityLog').findAll({
@@ -43,10 +44,11 @@ router.get('/inbox', handle(async (req,res) => {
 router.get('/open/:id', handle(async (req,res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(404);
-  const where = {id,userId:req.user._id};
+  const where = {id,...req.alertScope};
   const alert = await ReceptionAlert.findOne({where});
   if (!alert) return res.sendStatus(404);
 
+  if (alert.threadId) return res.redirect('/portal/messages?thread='+alert.threadId);
   // Older alerts have no reliable association. Never guess from title or time.
   const logs = alert.eventId ? await require('../models/ActivityLog').findAll({
     where:{request_id:alert.eventId,resource:{[Op.ne]:'HTTP'}},
@@ -67,7 +69,7 @@ router.post('/read', handle(async (req,res) => {
   const through = req.body?.through;
   if (!Number.isSafeInteger(through) || through < 1) return res.sendStatus(400);
   await ReceptionAlert.update({read:true}, {where:{
-    userId:req.user._id,read:false,id:{[Op.lte]:through}
+    ...req.alertScope,read:false,id:{[Op.lte]:through}
   },hooks:false});
   res.json({ok:true});
 }));

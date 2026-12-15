@@ -45,7 +45,7 @@ async function sell(input, staff) {
       const amount = Math.round(Number(drink.price)*100)*quantity;
       if (!Number.isSafeInteger(amount) || amount <= 0) throw Error('Check the price and quantity.');
       await drink.update({leftInStock:left,totalSales:drink.totalSales+quantity},{transaction});
-      await Log.create({createdAt,name:customer,staff_name:staff.name,drink_name:drink.name,
+      await Log.create({createdAt,drinkId:drink.id,sellerId:staff._id,name:customer,staff_name:staff.name,drink_name:drink.name,
         quantity,amount:amount/100,stockAfterTransaction:left},{transaction});
     }
   });
@@ -60,4 +60,27 @@ async function inventory(input, edit) {
     return drink.update({...data,totalStock:integer(count+drink.totalSales)},{transaction});
   });
 }
-module.exports = {remaining,sell,inventory};
+const managesStock = staff => ['hotelmanager','ceo'].includes(staff.roleName);
+const removalWindow = 3*60*60*1000;
+function timeToRemove(sale,staff,now=Date.now()){
+  if (!sale || sale.voidedAt || !sale.drinkId || !staff._id) return 0;
+  if (!managesStock(staff) && !(staff.roleName==='bar manager' && sale.sellerId===staff._id)) return 0;
+  const elapsed=now-new Date(sale.createdAt).getTime();
+  return elapsed>=0 && elapsed<removalWindow ? removalWindow-elapsed : 0;
+}
+async function removeSale(id,staff){
+  return db.transaction(async transaction=>{
+    const options={transaction,lock:transaction.LOCK.UPDATE};
+    const sale=await Log.findByPk(integer(id,1),options);
+    if(!timeToRemove(sale,staff)) throw Error('This sale is unavailable for removal or its three-hour window has closed.');
+    const drink=await Drink.findByPk(sale.drinkId,options);
+    if(!drink || drink.totalSales<integer(sale.quantity,1) || drink.totalSales>drink.totalStock)
+      throw Error('Stock records do not match. Ask the manager to review this sale.');
+    // Recheck after waiting for both locks. Never use a time supplied by the device.
+    const now=Date.now();
+    if(!timeToRemove(sale,staff,now))throw Error('The three-hour removal window has closed.');
+    await sale.update({voidedAt:new Date(now),voidedBy:staff._id},{transaction});
+    await drink.update({totalSales:drink.totalSales-sale.quantity,leftInStock:remaining(drink)+sale.quantity},{transaction});
+  });
+}
+module.exports = {remaining,sell,inventory,managesStock,timeToRemove,removeSale};

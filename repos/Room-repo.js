@@ -55,7 +55,6 @@ class RoomRepository {
   
   }
   async findAllApproveByBranch (branch) {
-  console.log("🚀 ~ file: Room-repo.js:63 ~ RoomRepository ~ findAllApproveByBranch ~ branch:", branch)
   
       const configs = await Room.findAll({where:{status:true,branch_id:branch}});
       return configs;
@@ -186,15 +185,12 @@ class RoomRepository {
   }
   async deletecategory(id) {
     const categories = await Room.destroy({where: {_id: id}})
-    console.log("🚀 ~ RoomRepository ~ deletecategory ~ categories:", categories)
     const deleteRoom = await RoomNumber.destroy({where: {category_id: id}});
-    console.log("🚀 ~ RoomRepository ~ deletecategory ~ deleteRoom:", deleteRoom)
     
     return categories;
     
   }
   async editcategory(id,data) {
-    console.log("🚀 ~ RoomRepository ~ deletecategory ~ categories:", id)
     const categories = await Room.update({...data},{where: {_id: id}})
     // const deleteRoom = await RoomNumber.destroy({where: {category_id: id}});
     // console.log("🚀 ~ RoomRepository ~ deletecategory ~ deleteRoom:", deleteRoom)
@@ -215,10 +211,8 @@ class RoomRepository {
     return Allbookings;
   }
   async createRoomUnderCat (body) {
-   console.log("🚀 ~ RoomRepository ~ createRoomUnderCat ~ body:", body)
    
     const createRoom = await RoomNumber.create(body);
-    console.log("🚀 ~ RoomRepository ~ createRoomUnderCat ~ createRoom:", createRoom)
     return createRoom;
   }
 

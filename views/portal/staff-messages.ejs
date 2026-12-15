@@ -1,0 +1,54 @@
+<%- include('partial/header',{title:'Staff messages · Vistavilla',email,roleName}) %>
+<%- include('partial/sidebar',{name}) %>
+<link rel="stylesheet" href="/css/staff-messages.css?v=1">
+<div class="page-wrapper"><main class="content container-fluid" id="mail">
+<section id="mail-index">
+  <div class="vv-heading"><div><div class="vv-kicker">Vistavilla team</div><h1>Staff messages</h1></div>
+    <% if(canStart){ %><a class="btn btn-primary" href="?new=1">+ New message</a><% } %>
+  </div>
+  <section class="mail-panel mail-alerts">
+    <div><strong><i class="far fa-bell"></i> Phone &amp; tablet alerts</strong>
+    <p id="reception-feedback" role="status">Checking this device…</p>
+    <small>Enable on each private device. Notifications stay on after sign-out.</small></div>
+    <button type="button" id="reception-alerts" class="btn btn-secondary" disabled>Enable alerts</button>
+  </section>
+  <div class="mail-panel" id="threads">Loading conversations…</div>
+</section>
+<section id="mail-room" hidden>
+  <a href="/portal/messages">← All messages</a>
+  <div class="mail-panel">
+    <div class="mail-title">
+      <div><h1 id="subject">New message</h1><small id="participants"></small></div>
+      <button type="button" id="invite" class="btn btn-secondary" hidden>+ Add staff</button>
+    </div>
+    <form id="people" hidden>
+      <p id="sharing">New participants can read all earlier messages and photos.</p>
+      <label for="lookup">Choose staff</label>
+      <input id="lookup" type="search" placeholder="Search by name or role" class="form-control">
+      <label><input id="everyone" type="checkbox"> Select all shown</label>
+      <div id="directory"></div>
+      <button class="btn btn-primary" id="add-people" type="submit">Add to conversation</button>
+      <button class="btn btn-secondary" id="cancel-invite" type="button">Cancel</button>
+    </form>
+    <section id="history" hidden aria-label="Conversation">
+      <button class="btn btn-secondary" id="older" hidden>Earlier messages</button>
+      <div id="bubbles" role="log" aria-live="polite"></div>
+    </section>
+    <form id="compose">
+      <input id="topic" maxlength="100" placeholder="Subject" aria-label="Subject" required class="form-control">
+      <div id="attachment" hidden><img alt="Selected photo" id="thumb"><span id="size"></span>
+        <button type="button" id="remove-photo" class="btn btn-secondary">Remove</button></div>
+      <div class="mail-controls">
+        <label title="Attach photo" class="mail-pick"><i class="fas fa-camera"></i><span class="sr-only">Attach photo</span>
+          <input id="photo" data-camera-source="true" type="file" accept="image/*"></label>
+        <textarea id="draft" class="form-control" rows="2" maxlength="2000" aria-label="Message" placeholder="Write a message…"></textarea>
+        <button id="send" type="submit" class="btn btn-primary">Send</button>
+      </div>
+    </form>
+  </div>
+</section>
+<p id="mail-error" role="alert"></p>
+</main></div>
+<script defer src="/js/reception-alerts.js?v=3"></script>
+<script defer src="/js/staff-messages.js?v=1"></script>
+<%- include('partial/footer') %>

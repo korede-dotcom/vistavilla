@@ -80,7 +80,26 @@
 
   if (!bell) return;
   const count = byId('count'), events = byId('events'), read = byId('read');
-  let through, sequence = 0;
+  let through, sequence = 0, previousId, bannerTimer;
+  function announce(items){
+    const current=location.pathname==='/portal/messages' ? Number(new URLSearchParams(location.search).get('thread')) : null;
+    const incoming=items.find(item=>item.threadId && item.threadId!==current && !item.read && item.id>previousId);
+    previousId=items[0]?.id || 0;
+    if(!incoming || document.hidden || !inbox.hidden)return;
+    byId('message-banner')?.remove();
+    const banner=document.createElement('aside'),link=document.createElement('a'),dismiss=document.createElement('button');
+    banner.id='vv-message-banner';
+    banner.setAttribute('role','status');
+    link.href='/portal/reception-push/open/'+incoming.id;
+    link.textContent='New staff message · '+incoming.title+' →';
+    dismiss.type='button';
+    dismiss.setAttribute('aria-label','Dismiss message');
+    dismiss.textContent='×';
+    dismiss.onclick=()=>banner.remove();
+    banner.append(link,dismiss);document.body.append(banner);
+    clearTimeout(bannerTimer);
+    bannerTimer=setTimeout(()=>banner.remove(),10000);
+  }
   const format = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   async function refresh() {
     const version = ++sequence;
@@ -89,12 +108,13 @@
       if (!res.ok || res.redirected) throw Error();
       const {items,unread} = await res.json();
       if (version !== sequence) return;
+      announce(items);
       through = items[0]?.id;
       count.hidden = !unread;
       count.textContent = unread>99 ? '99+' : unread;
-      bell.setAttribute('aria-label','Activity alerts, ' + unread + ' unread');
+      bell.setAttribute('aria-label','Notifications, ' + unread + ' unread');
       read.disabled = !through || !unread;
-      events.textContent = items.length ? '' : 'No activity alerts yet.';
+      events.textContent = items.length ? '' : 'No notifications yet.';
       for (const item of items) {
         const row = document.createElement('article');
         if (!item.read) row.className = 'unread';
@@ -135,7 +155,7 @@
         update.catch(()=>{});
       }
     } catch {
-      if (version===sequence) events.textContent = 'Unable to load activity. Reopen the bell to retry.';
+      if (version===sequence) events.textContent = 'Unable to load notifications. Reopen the bell to retry.';
     }
   }
   read.onclick = async () => {
@@ -153,6 +173,7 @@
   refresh();
   const sync = () => { if (!document.hidden) refresh(); };
   window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+  window.addEventListener('vv-inbox-update',sync);
   setInterval(sync,30000);
   document.addEventListener('visibilitychange',sync);
   navigator.serviceWorker?.addEventListener('message',event=>{

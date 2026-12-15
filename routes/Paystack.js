@@ -41,8 +41,6 @@ function generateRandomString(length) {
 routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.idsParser, expressAsyncHandler( async (req, res) => {
   req.body = require('../utils/cautionFee').withoutBookingFee(req.body);
   const { category_id, start, end, mode,room_number } = req.body;
-  console.log("🚀 ~ routes.post ~ req.body:", req.body)
-  console.log("🚀 ~ routes.post ~ req.files:", req.files)
 
   let dateState;
   try {
@@ -81,8 +79,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
   const parsedStartDate = parseDate(start);
   const parsedEndDate = parseDate(end);
   
-  console.log('Parsed Start Date:', parsedStartDate);
-  console.log('Parsed End Date:', parsedEndDate);
 
     const findCategory = await Room.findOne({where: {_id: category_id }})
     if (!findCategory) {
@@ -124,7 +120,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
       if (req.files && req.files.length > 0) {
         // Cloudinary automatically uploads the file, we just need to get the URL
         idCardUrl = req.files[0].path; // Cloudinary URL
-        console.log("🚀 ~ ID card uploaded:", idCardUrl);
       }
 
       let saveData;
@@ -212,7 +207,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
 
 
 
-    console.log("🚀 ~ routes.post ~ saveData:", saveData)
    return;
     }
 
@@ -243,20 +237,17 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
           },
         }
       );
-      console.log("🚀 ~ routes.post ~ response:", response.data.data)
       if(!response.data.data.authorization_url){
         return res.status(400).json({message: 'Failed to initialize payment',status:false});
       }
       const sortNumber = req.body.guest_phone.toString().substring(1);
     const formattedNumber = '234' + sortNumber;
-    console.log(formattedNumber);
 
     if (req.body.mode === "Generate-Bank-Transfer") {
       // Get ID card URL if uploaded
       let idCardUrl = null;
       if (req.files && req.files.length > 0) {
         idCardUrl = req.files[0].path;
-        console.log("🚀 ~ ID card uploaded:", idCardUrl);
       }
 
       res.status(200).json({
@@ -277,7 +268,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
             });
 
 
-    console.log("🚀 ~ routes.post ~ saveData:", saveData)
    return;
     }
  
@@ -286,7 +276,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
     let idCardUrl = null;
     if (req.files && req.files.length > 0) {
       idCardUrl = req.files[0].path;
-      console.log("🚀 ~ ID card uploaded:", idCardUrl);
     }
 
     const msg = `Your booking has been initiated please make payments here link:${response.data.data.authorization_url}`;
@@ -313,7 +302,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
       });
 
 
-    console.log("🚀 ~ routes.post ~ saveData:", saveData)
    return;
     
   }));
@@ -321,7 +309,6 @@ routes.post('/paystack/initialize/reception', checkAuthCookie, cloudinaryRepo.id
 routes.post('/paystack/initialize', require('../middleware/onlinePaymentsPaused'), expressAsyncHandler( async (req, res) => {
     req.body = require('../utils/cautionFee').withoutBookingFee(req.body);
     const { category_id,start,end } = req.body;
-    console.log(req.body)
 
     function parseDate(dateStr) {
       const [day, month, year] = dateStr.split('-').map(Number);
@@ -354,16 +341,13 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
 
     // Convert the time difference from milliseconds to days
     const daysDifference = timeDifference / (1000 * 60 * 60 * 24);
-    console.log("🚀 ~ routes.post ~ daysDifference:", daysDifference)
 
     // Get pricing (check for special pricing first)
     const pricingInfo = await pricingConfigRepo.getPriceForCategory(category_id, startDate);
     const pricePerNight = pricingInfo.price;
-    console.log("🚀 ~ routes.post ~ pricePerNight:", pricePerNight, "isSpecial:", pricingInfo.isSpecialPrice)
 
     // Calculate the total cost
     const totalCost = daysDifference * pricePerNight;
-    console.log("🚀 ~ routes.post ~ totalCost:", totalCost)
 
     // Create a reference for the transaction
 
@@ -394,7 +378,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
           },
         }
       );
-      console.log("🚀 ~ routes.post ~ response:", response.data.data)
       if(!response.data.data.authorization_url){
         return res.status(400).json({message: 'Failed to initialize payment',status:false});
       }
@@ -412,7 +395,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
               amount:totalCost * 100,
               reference_id:response.data.data.reference
       });
-    console.log("🚀 ~ routes.post ~ saveData:", saveData)
    return;
     
   }));
@@ -432,7 +414,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
           },
         }
       );
-      console.log("🚀 ~ routes.get ~ response:", response)
   
       res.status(200).json({
         status: true,
@@ -472,7 +453,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
   
     // Handle the event
     const event = req.body;
-    console.log('Event received:', event.data.metadata);
   
     const response = await axios.get(`${process.env.paystackUrl}/transaction/verify/${event.data.reference}`,
       {
@@ -482,8 +462,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
         },
       }
     );
-    console.log("🚀 ~ response:", response)
-    console.log("🚀 ~ routes.post ~ saveBookings:", event.data.metadata.products)
     let status = response.data.data.status === 'success' ? 'success' : 'failed';
     res.locals.trnx = {
       ...event.data.metadata.products.details,reference_id:event.data.reference,status:status
@@ -497,7 +475,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
 
     
     // res.redirect("/result",{booking: saveBookings});  
-    console.log("🚀 ~ routes.post ~ saveBookings:", saveBookings)
   
     // const mappedProduct = event.data.metadata.products.productDescriptions.forEach( async (element) => {
     //     await Order.create({
@@ -540,7 +517,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
 
   routes.get("/result", async (req, res) => {
     try {
-      console.log("Query parameters:", req.query);
   
       const referenceId = req.query.reference?.toString().trim();
   
@@ -564,7 +540,6 @@ const formattedDate = momentDate.set({hour: 1, minute: 0, second: 0}).format('YY
         });
       }
   
-      console.log("Booking object:", findBookings);
   
       res.set('Cache-Control','no-store');
       res.render("success", { booking: await require('../services/receiptBooking')(findBookings) });

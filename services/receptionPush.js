@@ -4,6 +4,7 @@ const {createHash, ECDH} = require('crypto');
 const {PushKey, PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 const User = require('../models/User');
 const role = require('../utils/userRole');
+const {Op}=require('sequelize');
 const authorized = user => user && user.status && ['ceo','hotelmanager'].includes(role(user));
 const deviceId = endpoint => createHash('sha256').update(endpoint).digest('hex');
 
@@ -67,14 +68,29 @@ async function deliver(message) {
     })), {hooks:false,returning:true});
     for (const alert of alerts) alertIds.set(alert.userId,alert.id);
   }
-  const devices = await PushDevice.findAll();
+  await notify(alertIds,message);
+}
+
+// Message alerts are persisted with the message, then delivered after commit.
+async function notifyChat(alerts, sender) {
+  const recipients=new Map(alerts.map(row=>[row.userId,row.id]));
+  const active=await User.findAll({where:{_id:[...recipients.keys()],status:true},attributes:['_id','role_id','status']});
+  const allowed=new Map(active.filter(u=>u.status && recipients.has(u._id)).map(u=>[u._id,recipients.get(u._id)]));
+  const staffOnly=new Set(active.filter(u=>!authorized(u)).map(u=>u._id));
+  await notify(allowed,{title:'Vistavilla · Staff message',body:sender+' sent a message. Tap to view and reply.'},staffOnly);
+}
+async function notify(alertIds,message,staffOnly=new Set()) {
+  if (!alertIds.size) return;
+  const devices = await PushDevice.findAll({where:{userId:[...alertIds.keys()]}});
   const counts = new Map();
   await Promise.all(devices.map(async device => {
     const remove = () => PushDevice.destroy({where:{id:device.id,userId:device.userId},hooks:false});
-    if (!allowed.has(device.userId)) return remove();
+    if (!alertIds.has(device.userId)) return;
     try {
       if (!counts.has(device.userId)) {
-        counts.set(device.userId, ReceptionAlert.count({where:{userId:device.userId,read:false}}));
+        const where={userId:device.userId,read:false};
+        if(staffOnly.has(device.userId)) where.threadId={[Op.ne]:null};
+        counts.set(device.userId, ReceptionAlert.count({where}));
       }
       await send(device.subscription,{...message,alertId:alertIds.get(device.userId),unread:await counts.get(device.userId)},3600);
     } catch (error) {
@@ -83,4 +99,4 @@ async function deliver(message) {
     }
   }));
 }
-module.exports = {authorized,deviceId,credentials,subscription,activity,deliver,testDevice};
+module.exports = {notifyChat,authorized,deviceId,credentials,subscription,activity,deliver,testDevice};

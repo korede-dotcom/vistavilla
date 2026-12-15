@@ -31,7 +31,7 @@ test('accepts valid browser keys and rejects untrusted destinations',()=>{
   assert.equal(push.subscription({...subscription,endpoint:'https://example.com'}),null);
   assert.equal(push.subscription({...subscription,keys:{}}),null);
 });
-test('sends encrypted requests only to active managers and CEO, removes invalid or expired devices',async t=>{
+test('sends encrypted requests only to active managers and CEO, preserves staff subscriptions and removes expired devices',async t=>{
   const sent=[];
   t.mock.method(webpush,'sendNotification',async (sub,payload,options)=>{
     const request=webpush.generateRequestDetails(sub,payload,options);
@@ -43,7 +43,7 @@ test('sends encrypted requests only to active managers and CEO, removes invalid 
   });
   await push.deliver({title:'New booking',tag:'booking-event'});
   assert.deepEqual(sent.sort(),['1','4','9']);
-  assert.deepEqual(removed.sort(),[7,8,9]);
+  assert.deepEqual(removed.sort(),[9]);
 });
 test('one notification for committed receptionist booking and its payment, no guest data or polling alerts',async()=>{
   const audit=require('../middleware/activityAudit'),hooks={},messages=[],commits=[];
@@ -219,4 +219,41 @@ test('bell previews match only the bookings for each event and omit internal eve
     method:'GET',url:'/inbox',user:{_id:4,roleName:'ceo'}
   },{set(){},json:resolve},reject));
   assert.deepEqual(result.items,[{id:3,stays:[stays[0]]},{id:2,stays:[stays[1]]},{id:1,stays:[]}]);
+});
+
+test('staff chat push reaches recipient devices only and does not expose message text',async t=>{
+  const sent=[];
+  const {ReceptionAlert}=require('../models/ReceptionPush');
+  const {Op}=require('sequelize');
+  t.mock.method(ReceptionAlert,'count',async({where})=>{
+    assert.equal(where.userId,7);
+    assert.equal(where.threadId[Op.ne],null);
+    return 3;
+  });
+  t.mock.method(webpush,'sendNotification',async(sub,payload)=>sent.push([sub.endpoint,JSON.parse(payload)]));
+  await push.notifyChat([{id:71,userId:7,body:'Private conversation'},{id:81,userId:8}],'Ada');
+  assert.equal(sent.length,1);
+  assert.equal(sent[0][0],subscription.endpoint+'7');
+  assert.equal(sent[0][1].alertId,71);
+  assert.equal(sent[0][1].unread,3);
+  assert.doesNotMatch(sent[0][1].body,/Private conversation/);
+});
+test('staff bell and read actions exclude management activity even after a role change',async t=>{
+  const router=require('../routes/ReceptionPush');
+  const {ReceptionAlert}=require('../models/ReceptionPush');
+  const {Op}=require('sequelize');
+  let checks=0;
+  const scope=({where})=>{
+    assert.equal(where.userId,7);
+    assert.equal(where.threadId[Op.ne],null);
+    checks++;
+  };
+  t.mock.method(ReceptionAlert,'findAll',async opts=>{scope(opts);return [];});
+  t.mock.method(ReceptionAlert,'count',async opts=>{scope(opts);return 0;});
+  t.mock.method(ReceptionAlert,'update',async(_,opts)=>scope(opts));
+  const request=(method,url)=>new Promise((resolve,reject)=>router.handle({method,url,user:{roleName:'Security',_id:7},body:{through:30},
+    is:()=>true,get:()=>'same-origin'},{set(){},sendStatus:resolve,json:resolve},reject));
+  assert.deepEqual(await request('GET','/inbox'),{items:[],unread:0});
+  assert.deepEqual(await request('POST','/read'),{ok:true});
+  assert.equal(checks,3);
 });

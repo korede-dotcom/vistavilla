@@ -22,8 +22,6 @@ async function createGeneral(generalData) {
   
   // Update a General record by ID
   async function updateGeneralById(generalId, generalData) {
-    console.log("🚀 ~ file: general-repo.js:25 ~ updateGeneralById ~ generalId:", generalId)
-    console.log("🚀 ~ file: general-repo.js:25 ~ updateGeneralById ~ generalData:", generalData)
     
     const [numRows, [updatedGeneral]] = await General.update(generalData, {
       where: { _id: generalId },

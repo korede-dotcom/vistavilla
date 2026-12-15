@@ -1,324 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-<link rel="stylesheet" href="/css/button-loading.css?v=1">
-<script defer src="/js/button-loading.js?v=1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102e36">
+<meta name="referrer" content="no-referrer">
+<title>Set your password · Vistavilla</title>
 <script src="/js/pwa.js?v=4"></script>
 <script src="/js/theme.js?v=1"></script>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>First Time Login - Vistavilla Apartment</title>
-	<!-- Favicon - Vistavilla Logo -->
-	<link rel="stylesheet" href="/portal/assets/css/bootstrap.min.css">
-	<link rel="stylesheet" href="/portal/assets/plugins/fontawesome/css/fontawesome.min.css">
-	<link rel="stylesheet" type="text/css" href="/portal/assets/plugins/fontawesome/css/all.min.css">
-	<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-	<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-	<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-	<style>
-		* {
-			margin: 0;
-			padding: 0;
-			box-sizing: border-box;
-		}
-
-		body {
-			font-family: 'Montserrat', sans-serif;
-			background: #1c2830;
-			min-height: 100vh;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			position: relative;
-			overflow: hidden;
-		}
-
-		/* Animated background particles */
-		body::before {
-			content: '';
-			position: absolute;
-			width: 200%;
-			height: 200%;
-			background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
-			background-size: 50px 50px;
-			animation: moveBackground 20s linear infinite;
-		}
-
-		@keyframes moveBackground {
-			0% { transform: translate(0, 0); }
-			100% { transform: translate(50px, 50px); }
-		}
-
-		.main-wrapper {
-			width: 100%;
-			padding: 20px;
-			position: relative;
-			z-index: 1;
-		}
-
-		.login-container {
-			max-width: 1000px;
-			margin: 0 auto;
-			background: white;
-			border-radius: 20px;
-			box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-			overflow: hidden;
-			display: flex;
-			min-height: 600px;
-			animation: slideUp 0.6s ease-out;
-		}
-
-		@keyframes slideUp {
-			from {
-				opacity: 0;
-				transform: translateY(30px);
-			}
-			to {
-				opacity: 1;
-				transform: translateY(0);
-			}
-		}
-
-		.login-left {
-			flex: 1;
-			background: linear-gradient(135deg, #1c2830 0%, #2a3a45 100%);
-			padding: 60px 40px;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			position: relative;
-			overflow: hidden;
-		}
-
-		.login-left::before {
-			content: '';
-			position: absolute;
-			width: 300px;
-			height: 300px;
-			background: rgba(255, 255, 255, 0.05);
-			border-radius: 50%;
-			top: -100px;
-			right: -100px;
-		}
-
-		.login-left::after {
-			content: '';
-			position: absolute;
-			width: 200px;
-			height: 200px;
-			background: rgba(255, 255, 255, 0.05);
-			border-radius: 50%;
-			bottom: -50px;
-			left: -50px;
-		}
-
-		.logo-container {
-			text-align: center;
-			position: relative;
-			z-index: 1;
-			animation: fadeIn 1s ease-out;
-		}
-
-		@keyframes fadeIn {
-			from { opacity: 0; }
-			to { opacity: 1; }
-		}
-
-		.logo-container img {
-			max-width: 220px;
-			height: auto;
-			margin-bottom: 30px;
-			filter: brightness(0) saturate(100%) invert(100%) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
-			animation: float 3s ease-in-out infinite;
-		}
-
-		@keyframes float {
-			0%, 100% { transform: translateY(0px); }
-			50% { transform: translateY(-10px); }
-		}
-
-		.welcome-text {
-			color: white;
-			text-align: center;
-			position: relative;
-			z-index: 1;
-		}
-
-		.welcome-text h2 {
-			font-family: 'Playfair Display', serif;
-			font-size: 2rem;
-			font-weight: 700;
-			margin-bottom: 15px;
-			text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-		}
-
-		.welcome-text p {
-			font-size: 1rem;
-			opacity: 0.9;
-			line-height: 1.6;
-		}
-
-		.login-right {
-			flex: 1;
-			padding: 60px 50px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.login-form-container {
-			width: 100%;
-			max-width: 400px;
-		}
-
-		.login-header {
-			margin-bottom: 40px;
-		}
-
-		.login-header h1 {
-			font-family: 'Playfair Display', serif;
-			font-size: 2.5rem;
-			font-weight: 700;
-			color: #1c2830;
-			margin-bottom: 10px;
-		}
-
-		.login-header p {
-			color: #6b6b6b;
-			font-size: 1rem;
-		}
-
-		.form-group {
-			margin-bottom: 25px;
-			position: relative;
-		}
-
-		.form-group label {
-			display: block;
-			margin-bottom: 8px;
-			color: #1c2830;
-			font-weight: 600;
-			font-size: 0.9rem;
-		}
-
-		.input-wrapper {
-			position: relative;
-		}
-
-		.input-icon {
-			position: absolute;
-			left: 15px;
-			top: 50%;
-			transform: translateY(-50%);
-			color: #1c2830;
-			font-size: 1.1rem;
-			z-index: 1;
-		}
-
-		.form-control {
-			width: 100%;
-			padding: 15px 15px 15px 45px;
-			border: 2px solid #e0e0e0;
-			border-radius: 10px;
-			font-size: 1rem;
-			transition: all 0.3s ease;
-			background: #f8f9fa;
-		}
-
-		.form-control:focus {
-			outline: none;
-			border-color: #1c2830;
-			background: white;
-			box-shadow: 0 0 0 4px rgba(28, 40, 48, 0.1);
-		}
-
-		.btn-login {
-			width: 100%;
-			padding: 15px;
-			background: linear-gradient(135deg, #1c2830 0%, #2a3a45 100%);
-			color: white;
-			border: none;
-			border-radius: 10px;
-			font-size: 1.1rem;
-			font-weight: 600;
-			cursor: pointer;
-			transition: all 0.3s ease;
-			box-shadow: 0 4px 15px rgba(28, 40, 48, 0.3);
-			position: relative;
-			overflow: hidden;
-		}
-
-		.btn-login::before {
-			content: '';
-			position: absolute;
-			top: 0;
-			left: -100%;
-			width: 100%;
-			height: 100%;
-			background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-			transition: left 0.5s;
-		}
-
-		.btn-login:hover::before {
-			left: 100%;
-		}
-
-		.btn-login:hover {
-			transform: translateY(-2px);
-			box-shadow: 0 6px 20px rgba(28, 40, 48, 0.4);
-		}
-
-		.btn-login:active {
-			transform: translateY(0);
-		}
-
-		.btn-login:disabled {
-			opacity: 0.7;
-			cursor: not-allowed;
-		}
-
-		.loader {
-			width: 20px;
-			height: 20px;
-			border: 3px solid rgba(255, 255, 255, 0.3);
-			border-top-color: #fff;
-			border-radius: 50%;
-			display: inline-block;
-			animation: spin 0.8s linear infinite;
-			margin-right: 8px;
-		}
-
-		@keyframes spin {
-			to { transform: rotate(360deg); }
-		}
-
-		/* Responsive Design */
-		@media (max-width: 768px) {
-			.login-container {
-				flex-direction: column;
-				min-height: auto;
-			}
-
-			.login-left {
-				padding: 40px 20px;
-			}
-
-			.login-right {
-				padding: 40px 20px;
-			}
-
-			.welcome-text h2 {
-				font-size: 1.5rem;
-			}
-
-			.login-header h1 {
-				font-size: 2rem;
-			}
-		}
-	</style>
+<link rel="stylesheet" href="/css/button-loading.css?v=1">
+<script defer src="/js/button-loading.js?v=1"></script>
 <link rel="stylesheet" href="/css/theme.css?v=5">
 <link rel="manifest" href="/portal-manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="/images/vistavilla-app-180.png?v=3">
@@ -332,173 +23,77 @@
 <link rel="stylesheet" href="/css/app-tools.css?v=2">
 <script defer src="/js/app-tools.js?v=2"></script>
 <script src="/js/portal-response.js?v=2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#173741;background:radial-gradient(ellipse at top left,#225a56,transparent 70%),#102e36;font:16px/1.5 system-ui,sans-serif;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,5vw,60px)}
+main{width:min(100%,460px);min-width:0}
+header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:26px;color:white;font:32px Georgia,serif}
+header img{width:56px;height:56px;object-fit:contain}
+form{padding:clamp(22px,5vw,42px);border-radius:24px;background:#fffefa;box-shadow:0 26px 68px #00172150;border-top:4px solid #d8b780}
+small{font-weight:700;font-size:11px;letter-spacing:.16em;color:#876328;text-transform:uppercase}
+h1{font:normal clamp(28px,6vw,36px)/1.15 Georgia,serif;margin:12px 0}
+p{color:#516771;margin:0;font-size:15px}
+label{display:block;font-weight:600;font-size:14px;margin:22px 0 7px}
+.field{display:flex;border:1px solid #cbd8d8;border-radius:12px;background:white}
+.field:focus-within{outline:3px solid #c8e7dc;border-color:#186e63}
+input,button{font:inherit;border:0;background:none;padding:14px;color:inherit}
+input{min-width:0;flex:1;outline:none}
+button{cursor:pointer;font-size:14px;font-weight:650;color:#126452}
+#save{background:#123a40;color:white;border-radius:12px;width:100%;font-size:16px;margin-top:24px}
+#save:disabled{opacity:.65}
+#feedback{margin-top:12px;color:#aa3434}
+#feedback:empty{display:none}
+#feedback.success{color:#126452}
+a{display:block;padding:18px;text-align:center;font-size:14px;color:#e0eeec;text-underline-offset:4px}
+html[data-theme=dark] #setup,html[data-theme=dark] #setup .field{background:#152f38;color:#f3faf9}
+html[data-theme=dark] #setup :is(p,label,button,small){color:#d9ebe8}
+html[data-theme=dark] #save{background:#236659}
+</style>
 </head>
-
-<body>
-	<div class="main-wrapper">
-		<div class="login-container">
-			<!-- Left Side - Branding -->
-			<div class="login-left">
-				<div class="logo-container">
-					<img src="../images/logo-2.png" alt="Vistavilla Apartment">
-				</div>
-				<div class="welcome-text">
-					<h2>Welcome!</h2>
-					<p>Vistavilla Apartment</p>
-					<p style="margin-top: 10px; font-size: 0.95rem;">Where every view feels like home</p>
-				</div>
-			</div>
-
-			<!-- Right Side - Login Form -->
-			<div class="login-right">
-				<div class="login-form-container">
-					<div class="login-header">
-						<h1>First Time Login</h1>
-						<p>Please set your new password</p>
-					</div>
-					<form id="resetPasswordForm">
-						<div class="form-group">
-							<label for="password">New Password</label>
-							<div class="input-wrapper">
-								<i class="fas fa-lock input-icon"></i>
-								<input class="form-control" type="password" placeholder="Enter new password" id="password" required>
-							</div>
-						</div>
-
-						<div class="form-group">
-							<label for="confirmPassword">Confirm Password</label>
-							<div class="input-wrapper">
-								<i class="fas fa-lock input-icon"></i>
-								<input class="form-control" type="password" placeholder="Confirm new password" id="confirmPassword" required>
-							</div>
-						</div>
-
-						<div class="form-group" style="display: flex; align-items: center; gap: 8px;">
-							<input type="checkbox" id="togglePassword" onclick="togglePasswordVisibility()">
-							<label for="togglePassword" style="margin-bottom: 0; cursor: pointer;">Show Password</label>
-						</div>
-
-						<div class="form-group">
-							<button class="btn-login" id="resetBtn" type="submit">
-								Set New Password
-							</button>
-						</div>
-					</form>
-				</div>
-			</div>
-		</div>
-	</div>
-	
-	<script>
-		function togglePasswordVisibility() {
-			const password = document.getElementById('password');
-			const confirmPassword = document.getElementById('confirmPassword');
-			const type = password.type === 'password' ? 'text' : 'password';
-			password.type = type;
-			confirmPassword.type = type;
-		}
-
-		document.getElementById('resetPasswordForm').addEventListener('submit', async function(event) {
-			event.preventDefault();
-			
-			const password = document.getElementById('password').value;
-			const confirmPassword = document.getElementById('confirmPassword').value;
-			const resetBtn = document.getElementById('resetBtn');
-			const url = new URL(window.location.href);
-			const id = url.searchParams.get('id');
-
-			// Validation
-			if (password !== confirmPassword) {
-				Toastify({
-					text: "Passwords do not match!",
-					duration: 3000,
-					close: true,
-					gravity: "top",
-					position: "center",
-					stopOnFocus: true,
-					style: {
-						background: "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)",
-					}
-				}).showToast();
-				return;
-			}
-
-			// Show loading state
-			resetBtn.innerHTML = '<span class="loader"></span> Saving...';
-			resetBtn.disabled = true;
-
-			try {
-				const response = await fetch('/auth/change-first-password', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ password, confirmPassword, token: id })
-				});
-				const data = await window.portalResponseJSON(response);
-
-				resetBtn.innerHTML = 'Set New Password';
-				resetBtn.disabled = false;
-
-				if (data.status === true) {
-					Toastify({
-						text: data.message,
-						duration: 3000,
-						close: true,
-						gravity: "top",
-						position: "center",
-						stopOnFocus: true,
-						style: {
-							background: "linear-gradient(135deg, #1c2830 0%, #2a3a45 100%)",
-						}
-					}).showToast();
-					
-					setTimeout(() => {
-						window.location.href = '/portal';
-					}, 2000);
-				} else {
-					Toastify({
-						text: data.message || "An error occurred!",
-						duration: 3000,
-						close: true,
-						gravity: "top",
-						position: "center",
-						stopOnFocus: true,
-						style: {
-							background: "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)",
-						}
-					}).showToast();
-				}
-			} catch (error) {
-				console.error('Error:', error);
-				resetBtn.innerHTML = 'Set New Password';
-				resetBtn.disabled = false;
-
-				Toastify({
-					text: "Network error. Please check your connection and try again.",
-					duration: 4000,
-					close: true,
-					gravity: "top",
-					position: "center",
-					stopOnFocus: true,
-					style: {
-						background: "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)",
-					}
-				}).showToast();
-			}
-		});
-
-		// Add input focus animations
-		const inputs = document.querySelectorAll('.form-control');
-		inputs.forEach(input => {
-			input.addEventListener('focus', function() {
-				this.parentElement.style.transform = 'scale(1.02)';
-				this.parentElement.style.transition = 'transform 0.3s ease';
-			});
-
-			input.addEventListener('blur', function() {
-				this.parentElement.style.transform = 'scale(1)';
-			});
-		});
-	</script>
-</body>
-
-</html>
+<body><main>
+<header><img src="/images/logo-2.png" alt="">Vistavilla</header>
+<form id="setup">
+<small>Staff portal · First sign-in</small>
+<h1>Set your password</h1>
+<p>Choose a password you only use for Vistavilla. You’ll use it the next time you sign in.</p>
+<% for (const [id,label] of [['password','New password'],['confirmPassword','Confirm password']]) { %>
+<label for="<%= id %>"><%= label %></label>
+<div class="field"><input type="password" id="<%= id %>" autocomplete="new-password" required>
+<button type="button" aria-controls="<%= id %>" aria-label="Show <%= label.toLowerCase() %>">Show</button></div>
+<% } %>
+<p role="status" id="feedback"></p>
+<button type="submit" id="save">Save password →</button>
+</form>
+<a href="/portal">Back to sign in</a>
+</main>
+<script>
+const form=document.getElementById('setup'), feedback=document.getElementById('feedback'), save=document.getElementById('save');
+for(const button of form.querySelectorAll('[aria-controls]')){
+  const input=document.getElementById(button.getAttribute('aria-controls'));
+  button.onclick=()=>{
+    input.type=input.type==='password'?'text':'password';
+    button.textContent=input.type==='password'?'Show':'Hide';
+    button.setAttribute('aria-label',button.textContent+' '+input.labels[0].textContent.toLowerCase());
+  };
+}
+form.onsubmit=async event=>{
+  event.preventDefault();
+  const password=form.elements.password.value, confirmPassword=form.elements.confirmPassword.value;
+  const token=new URLSearchParams(location.search).get('id');
+  if(!token){ feedback.textContent='Please sign in again to start setup.'; return; }
+  if(password!==confirmPassword){ feedback.textContent='The passwords don’t match. Please confirm again.';form.elements.confirmPassword.focus();return; }
+  save.disabled=true;save.textContent='Saving…';feedback.textContent='';
+  try{
+    const result=await window.portalResponseJSON(await fetch('/auth/change-first-password',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,confirmPassword,token})
+    }));
+    if(result.status===true){
+      form.reset();feedback.className='success';feedback.textContent='Password saved. Returning to sign in…';
+      save.textContent='Password saved';setTimeout(()=>location.replace('/portal'),1200);return;
+    }
+    feedback.textContent=result.message||'Unable to save your password.';
+  }catch{ feedback.textContent='Unable to save. Check your connection and try again.'; }
+  save.disabled=false;save.textContent='Save password →';
+};
+</script></body></html>

@@ -40,7 +40,6 @@ const getActivePkgs = asynchandler( async (req,res) => {
         })
         
     } else {
-        console.log("🚀 ~ file: eventmanager.js:42 ~ getActivePkgs ~ req.query.branchid:", parseInt(req.query.branchid))
         const pkgs = await EventConfigRepository.getAllEventConfigsActive(parseInt(req.query.branchid))
         return res.status(200).json({
            status:true,
@@ -137,7 +136,6 @@ const updateeventpkg = asynchandler( async (req,res) => {
 });
 
 const bookForClient = asynchandler( async (req,res) => {
-    console.log("🚀 ~ file: Eventmanager.js:117 ~ bookForClient ~ req.body:", req.body)
     try {
         const createeventpackage = await EventBookingRepository.create({...req.body,booked_by:req?.user?._id ? req?.user?._id : null })
         return res.status(200).json({
@@ -163,7 +161,6 @@ const bookForClient = asynchandler( async (req,res) => {
 
 const Allbookings = asynchandler( async (req,res) => {
     let createeventpackage;
-    console.log("🚀 ~ file: Eventmanager.js:141 ~ Allbookings ~ req.user.role_id:", req.user.role_id)
     switch (req.user.role_id) {
 
         case 9:

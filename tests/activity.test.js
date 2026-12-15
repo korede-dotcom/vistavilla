@@ -5,14 +5,17 @@ let entries=[];
 const filename=require.resolve('../models/ActivityLog');
 require.cache[filename]={id:filename,filename,loaded:true,exports:{create:async(data,options)=>{entries.push({data,options});}}};
 const audit=require('../middleware/activityAudit');
-test('audit stores actor, outcome and route without query secrets or form contents',async()=>{
+test('requests alone never write activity entries, including rejected forms',async()=>{
  entries=[];
  const req={method:'POST',originalUrl:'/portal/caution-fees/7/status?token=secret',body:{password:'secret'}};
  const res=new EventEmitter();res.statusCode=200;res.json=function(){};
  audit.middleware(req,res,()=>{req.user={_id:'staff-1',name:'Reception',roleName:'hotel receptionist'};res.json({status:false,password:'secret'});res.emit('finish');});
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(entries.length,1);assert.equal(entries[0].data.actor_id,'staff-1');assert.equal(entries[0].data.outcome,'failed');
- assert.equal(entries[0].data.path,'/portal/caution-fees/7/status');assert.ok(!JSON.stringify(entries).includes('secret'));
+ for(const method of ['GET','POST','PUT','DELETE']){
+  const response=new EventEmitter();response.statusCode=200;
+  audit.middleware({method,originalUrl:'/portal/dashboard'},response,()=>response.emit('finish'));
+ }
+ assert.deepEqual(entries,[]);
 });
 test('model changes use the original transaction, omit secrets and never log logs recursively',async()=>{
  entries=[];const hooks={};const db={addHook:(name,fn)=>{hooks[name]=fn;}};audit.install(db);audit.install(db);
@@ -64,4 +67,37 @@ test('postponements log both stays, actor and no charge in the booking transacti
  assert.equal(entries[0].options.transaction,transaction);
  assert.equal(entries[0].data.actor_name,'Reception');
  assert.equal(entries[0].data.description,'Postponed check-in for Jane (booking VV123) from Room 10 (2099-01-01 to 2099-01-03) to Room 12 (2099-01-04 to 2099-01-06). No additional charge. Balance unchanged.');
+});
+
+test('routine updates skip audit reads and writes while business changes remain visible',async()=>{
+ entries=[];
+ const hooks={};
+ audit.install({addHook:(name,fn)=>{hooks[name]=fn;}});
+ for(const [name,attributes] of [
+  ['user',{last_login:1}],['roomnumber',{status:true,updatedAt:new Date()}],
+  ['Drink',{leftInStock:3,totalSales:7}],['partpayment',{balance:0}],
+  ['reception_alert',{read:true}],['hotelbooking',{updatedAt:new Date()}]
+ ]){
+  const model={name,rawAttributes:{id:{}},findAll:async()=>assert.fail('unexpected audit lookup for '+name)};
+  const options={model,attributes,where:{id:9}};
+  await hooks.beforeBulkUpdate(options);
+  await hooks.afterBulkUpdate(options);
+  await hooks.afterUpdate({constructor:model,get:()=>attributes,changed:()=>Object.keys(attributes)},{});
+ }
+ assert.deepEqual(entries,[]);
+ for(const name of ['paymenthistory','DrinkLog','expense','damage','pricingconfig','roomtransfer']){
+  await hooks.afterCreate({constructor:{name},get:()=>({id:9}),changed:()=>[]},{});
+ }
+ assert.deepEqual(entries.map(e=>e.data.resource),['paymenthistory','DrinkLog','expense','damage','pricingconfig','roomtransfer']);
+});
+
+test('automatic stays use the scheduler entry for notification links without a duplicate audit write',async()=>{
+ entries=[];
+ const hooks={},messages=[];
+ audit.install({addHook:(name,fn)=>{hooks[name]=fn;}},{deliver:m=>messages.push(m)});
+ await hooks.afterUpdate({constructor:{name:'hotelbooking'},get:()=>({id:12}),changed:()=>['checked_out']},
+  {automaticStay:'checkout',stayEventId:'scheduler-id'});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(entries,[]);
+ assert.equal(messages[0].tag,'scheduler-id');
 });

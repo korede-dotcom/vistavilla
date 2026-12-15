@@ -21,11 +21,19 @@ stub('../models/Drinks',{
   create:async data=>drinks.push(data)
 });
 stub('../models/DrinksLog',{
-  create:async(data,options)=>{assert.equal(options.transaction,tx);logs.push(data);},
-  findAll:async({where})=>logs.filter(row=>row.createdAt>=where.createdAt[Op.gte]&&row.createdAt<where.createdAt[Op.lt])
+  create:async(data,options)=>{assert.equal(options.transaction,tx);logs.push({...data,id:logs.length+1,update(values,opts){
+    assert.equal(opts.transaction,tx);
+    Object.assign(this,values);
+  }});},
+  findByPk:async(id,options)=>{
+    assert.equal(options.transaction,tx);
+    assert.equal(options.lock,'UPDATE');
+    return logs.find(row=>row.id===id);
+  },
+  findAll:async({where})=>logs.filter(row=>(where.voidedAt!==null||!row.voidedAt)&&row.createdAt>=where.createdAt[Op.gte]&&row.createdAt<where.createdAt[Op.lt])
 });
 stub('../middleware/checkAuthCookie',(req,res,next)=>{
-  req.user={name:'Ada',roleName:role,email:'a@example.org'};
+  req.user={_id:'staff1',name:'Ada',roleName:role,email:'a@example.org'};
   next();
 });
 process.env.JWT_SECRET='test';
@@ -100,6 +108,10 @@ test('stock count preserves sales counters and rejects stale edits',async()=>{
 test('bar pages render, limit access and protect writes',async()=>{
   for(role of ['ceo','hotelmanager','bar manager']){
     for(const path of ['/bar','/bar-records','/bar-all-drinks']){
+      if(role==='bar manager'&&path==='/bar-all-drinks'){
+        assert.equal((await visit(path)).code,403);
+        continue;
+      }
       const {file,data}=await visit(path);
       assert.match(await ejs.renderFile(file,data),/Bar service/);
     }
@@ -110,4 +122,54 @@ test('bar pages render, limit access and protect writes',async()=>{
   role='Cleaners';
   assert.equal((await visit('/bar')).code,403);
   assert.equal((await visit('/bar-buy',{...order(1),csrf})).code,403);
+});
+test('bar staff cannot create or edit inventory even with a valid token',async()=>{
+  const {file,data}=await visit('/bar');
+  assert.doesNotMatch(await ejs.renderFile(file,data),/bar-create-drinks|bar-all-drinks|Save stock/);
+  const body={csrf:data.csrf,name:'juice',price:250,totalStock:10};
+  assert.equal((await visit('/bar-create-drinks')).code,403);
+  for(const path of ['/bar-create-drinks','/bar-edit-drinks']){
+    assert.equal((await visit(path,body)).code,403);
+  }
+  assert.equal(drinks.length,1);
+  for(role of ['hotelmanager','ceo']){
+    assert.equal((await visit('/bar-create-drinks',{...body,name:role})).code,201);
+    assert.equal((await visit('/bar-edit-drinks',{...body,id:1,version:drinks[0].updatedAt.toISOString()})).code,201);
+  }
+});
+test('only the seller or management can reverse a recent line, restoring stock once',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-15T10:00:00Z')});
+  const {csrf}=(await visit('/bar')).data;
+  await visit('/bar-buy',{...order(3),csrf,sellerId:'forged'});
+  await visit('/bar-buy',{...order(1),csrf});
+  assert.equal(logs[0].sellerId,'staff1');
+  const recent=await visit('/bar-records');
+  assert.match(await ejs.renderFile(recent.file,recent.data),/Remove sale/);
+  await assert.rejects(bar.removeSale(1,{_id:'other',roleName:'bar manager'}),/unavailable/);
+  assert.equal((await visit('/bar-remove-sale',{id:1})).code,403);
+  t.mock.timers.tick(3*3600000-1);
+  assert.equal((await visit('/bar-remove-sale',{id:1,csrf})).status,true);
+  assert.equal(logs[0].voidedBy,'staff1');
+  assert.equal(drinks[0].leftInStock,7);
+  assert.equal(drinks[0].totalSales,3);
+  assert.equal((await visit('/bar')).data.revenue,450.5);
+  assert.equal((await visit('/bar-remove-sale',{id:1,csrf})).status,false);
+  assert.equal(drinks[0].leftInStock,7);
+  t.mock.timers.tick(1);
+  for(role of ['bar manager','hotelmanager','ceo']){
+    assert.equal((await visit('/bar-remove-sale',{id:2,csrf,createdAt:new Date()})).status,false);
+  }
+  assert.equal(drinks[0].leftInStock,7);
+  const locked=await visit('/bar');
+  assert.doesNotMatch(await ejs.renderFile(locked.file,locked.data),/data-sale=/);
+});
+test('recent sales can be reversed across midnight and after a drink rename',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-14T22:59:59Z')});
+  await bar.sell(order(2),{_id:'staff1',name:'Ada'});
+  t.mock.timers.tick(60000);
+  drinks[0].name='Sparkling water';
+  await bar.removeSale(1,{_id:'boss',roleName:'hotelmanager'});
+  assert.equal(logs[0].voidedBy,'boss');
+  assert.equal(drinks[0].leftInStock,8);
+  assert.equal((await visit('/bar-records',null,{start:'2026-12-14'})).data.units,0);
 });

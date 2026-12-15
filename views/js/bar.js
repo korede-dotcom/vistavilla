@@ -10,6 +10,31 @@
     notice.hidden = false;
     history.replaceState(null,'',location.pathname);
   }
+  for(const button of root.querySelectorAll('[data-sale]')){
+    const lock=()=>{button.disabled=true;button.textContent='Locked';};
+    const deadline=Date.now()+Number(button.dataset.time);
+    setTimeout(lock,Number(button.dataset.time));
+    button.onclick=async()=>{
+      if(pending || !confirm('Remove '+button.dataset.summary+' and return the units to stock?'))return;
+      if(Date.now()>=deadline)return lock();
+      const error=document.getElementById('sale-error');
+      error.textContent='';
+      pending=button.disabled=true;
+      try{
+        const res=await fetch('/portal/bar-remove-sale',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({csrf:token,id:button.dataset.sale})});
+        if(res.redirected)return location.assign(res.url);
+        const result=await res.json();
+        if(result.status)return location.reload();
+        error.textContent=result.message;
+      }catch{
+        error.textContent='Could not confirm removal. Refresh and check sales history.';
+      }
+      pending=false;
+      if(Date.now()<deadline)button.disabled=false;
+      else lock();
+    };
+  }
   if (!form) return;
   const search = document.getElementById('bar-search');
   const cards = Array.from(root.querySelectorAll('.bar-drink'));

@@ -229,12 +229,10 @@ const deleteImage = async (req, res, next) => {
         const publicIdWithExt = publicIdParts.join('/');
         const publicId = publicIdWithExt.substring(0, publicIdWithExt.lastIndexOf('.'));
 
-        console.log('Deleting image with public_id:', publicId);
 
         // Delete from Cloudinary
         const result = await cloudinaryRepo.delete(publicId);
 
-        console.log('Cloudinary delete result:', result);
 
         // Delete from database if exists
         await Images.destroy({ where: { url } });

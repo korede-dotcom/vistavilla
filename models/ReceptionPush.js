@@ -15,8 +15,24 @@ exports.PushDevice = db.define('push_device', {
 
 exports.ReceptionAlert = db.define('reception_alert', {
   userId: {type: DataTypes.UUID, allowNull: false},
+  threadId: DataTypes.INTEGER,
+  messageId: DataTypes.INTEGER,
   eventId: DataTypes.STRING,
   title: {type: DataTypes.STRING, allowNull: false},
   body: {type: DataTypes.TEXT, allowNull: false},
   read: {type: DataTypes.BOOLEAN, defaultValue:false, allowNull:false}
 }, {indexes:[{fields:['userId','read','id']},{fields:['userId','id']}]});
+
+exports.StaffThread = db.define('staff_thread', {
+  subject: {type:DataTypes.STRING(100),allowNull:false},
+  members: {type:DataTypes.ARRAY(DataTypes.UUID),allowNull:false},
+  lastMessage: {type:DataTypes.STRING(160),allowNull:false}
+});
+exports.StaffMessage = db.define('staff_message', {
+  threadId: {type:DataTypes.INTEGER,allowNull:false},
+  authorId: {type:DataTypes.UUID,allowNull:false},
+  author: {type:DataTypes.STRING,allowNull:false},
+  text: {type:DataTypes.TEXT,allowNull:false},
+  hasPhoto: {type:DataTypes.BOOLEAN,allowNull:false},
+  photo: DataTypes.BLOB
+}, {indexes:[{fields:['threadId','id']}]});
