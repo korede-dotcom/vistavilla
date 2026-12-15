@@ -27,6 +27,14 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('push', event => {
   const message = event.data ? event.data.json() : {};
+  if (Number.isSafeInteger(message.unread)) {
+    event.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>{
+      for (const client of windows) client.postMessage('reception-update');
+    }));
+  }
+  if (Number.isSafeInteger(message.unread) && self.navigator?.setAppBadge) {
+    event.waitUntil(self.navigator.setAppBadge(message.unread).catch(() => {}));
+  }
   event.waitUntil(self.registration.showNotification(message.title || 'Reception activity', {
     body: message.body || 'Open Activity Logs for details.',
     icon: '/images/vistavilla-app-192.png',

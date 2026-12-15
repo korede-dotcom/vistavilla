@@ -1,19 +1,21 @@
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-inner slimscroll">
-        <div id="sidebar-menu" class="sidebar-menu">
-            <ul>
+<div id="vv-shade" hidden></div>
+<nav id="vv-nav" aria-label="Portal" hidden>
+<label class="vv-search"><i class="fas fa-search"></i><input type="search" placeholder="Find a menu item" aria-label="Filter navigation"></label>
+<p id="vv-empty" hidden>No matching pages</p>
+<ul>
+<li class="vv-label">Overview</li>
                 <li>
                     <a href="/portal/dashboard">
                         <i class="fas fa-tachometer-alt"></i>
                         <span>Dashboard</span>
                     </a>
                 </li>
-                <li class="list-divider"></li>
+
 <% if (['bar manager','hotelmanager','ceo'].includes(roleName)) { %>
 <li><a href="/portal/bar"><i class="fas fa-cocktail"></i><span>Bar</span></a></li>
 <% } %>
 <% if (roleName !== 'bar manager') { %>
-<li><a href="/portal/part-payments"><i class="fas fa-money-bill-wave"></i><span>Part Payments / Extends</span></a></li>
+<li><a href="/portal/part-payments"><i class="fas fa-money-bill-wave"></i><span>Payments &amp; extensions</span></a></li>
 <% } %>
                 <% if (['ceo','hotelmanager'].includes(roleName)) { %>
                 <li><a href="/portal/activity-logs"><i class="fas fa-history"></i><span>Activity Logs</span></a></li>
@@ -29,13 +31,14 @@
                 <% } %>
 
                 <% if (roleName === 'hotel receptionist' || roleName === 'ceo' || roleName === "hotelmanager") { %>
+                <li class="vv-label">Operations</li>
                 <li class="submenu">
                     <a href="#">
                         <i class="fas fa-calendar-check"></i>
                         <span>Bookings</span>
                         <span class="menu-arrow"></span>
                     </a>
-                    <ul class="submenu_class" style="display: none;">
+                    <ul hidden>
                         <li><a href="/portal/all-booking"><i class="fas fa-list"></i> All Bookings</a></li>
                         <li><a href="/portal/add-booking"><i class="fas fa-plus-circle"></i> Add Booking</a></li>
                         <li><a href="/portal/check-booking"><i class="fas fa-search"></i> Check Booking</a></li>
@@ -44,29 +47,11 @@
                 <% } %>
 
                 <% if (roleName === 'hotel receptionist' || roleName === 'ceo' || roleName === "hotelmanager") { %>
-                <li class="submenu">
-                    <a href="#">
-                        <i class="fas fa-calendar-alt"></i>
-                        <span>Calendar</span>
-                        <span class="menu-arrow"></span>
-                    </a>
-                    <ul class="submenu_class" style="display: none;">
-                        <li><a href="/portal/all-bookings-calendar"><i class="fas fa-calendar-day"></i> Bookings Calendar</a></li>
-                    </ul>
-                </li>
+                <li><a href="/portal/all-bookings-calendar"><i class="fas fa-calendar-alt"></i><span>Calendar</span></a></li>
                 <% } %>
 
                 <% if (roleName === 'hotel receptionist' || roleName === 'ceo' || roleName === "hotelmanager") { %>
-                <li class="submenu">
-                    <a href="#">
-                        <i class="fas fa-users"></i>
-                        <span>Customers</span>
-                        <span class="menu-arrow"></span>
-                    </a>
-                    <ul class="submenu_class" style="display: none;">
-                        <li><a href="/portal/all-customer"><i class="fas fa-user-friends"></i> All Customers</a></li>
-                    </ul>
-                </li>
+                <li><a href="/portal/all-customer"><i class="fas fa-users"></i><span>Customers</span></a></li>
                 <% } %>
 
                 <% if (roleName === 'hotel receptionist' || roleName === 'ceo' || roleName === "hotelmanager") { %>
@@ -76,7 +61,7 @@
                         <span>Rooms</span>
                         <span class="menu-arrow"></span>
                     </a>
-                    <ul class="submenu_class" style="display: none;">
+                    <ul hidden>
                         <li><a href="/portal/room-category"><i class="fas fa-th-large"></i> Room Categories</a></li>
                         <li><a href="/portal/all-rooms"><i class="fas fa-door-open"></i> All Rooms</a></li>
                         <li><a href="/portal/add-room"><i class="fas fa-plus-circle"></i> Add Room</a></li>
@@ -92,14 +77,16 @@
                         <span>Staff</span>
                         <span class="menu-arrow"></span>
                     </a>
-                    <ul class="submenu_class" style="display: none;">
+                    <ul hidden>
                         <li><a href="/portal/all-staff"><i class="fas fa-users"></i> All Staff</a></li>
                         <li><a href="/portal/add-staff"><i class="fas fa-user-plus"></i> Add Staff</a></li>
                     </ul>
                 </li>
                 <% } %>
 
-<li class="list-divider"></li>
+<% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
+<li class="vv-label">Management</li>
+<% } %>
 
                 <% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
                 <li>
@@ -123,7 +110,7 @@
                 <li>
                     <a href="/portal/pricing-config">
                         <i class="fas fa-tags"></i>
-                        <span>Pricing Config</span>
+                        <span>Pricing settings</span>
                     </a>
                 </li>
                 <% } %>
@@ -135,59 +122,11 @@
                         <span>Finance</span>
                         <span class="menu-arrow"></span>
                     </a>
-                    <ul class="submenu_class" style="display: none;">
+                    <ul hidden>
                         <li><a href="/portal/expenses"><i class="fas fa-receipt"></i> Expenses</a></li>
                         <li><a href="/portal/damages"><i class="fas fa-tools"></i> Damages & Repairs</a></li>
                     </ul>
                 </li>
                 <% } %>
             </ul>
-        </div>
-    </div>
-</div>
-<style>
-#sidebar{background:#fff;border-right:1px solid #e8edf2;box-shadow:8px 0 30px rgba(28,40,48,.05);z-index:1041}
-#sidebar .sidebar-inner{height:100%;overflow-y:auto!important;padding:18px 12px 24px;scrollbar-width:thin;scrollbar-color:#cbd3dc transparent}
-#sidebar .sidebar-menu>ul{padding:0;margin:0}
-#sidebar .sidebar-menu>ul>li{margin:3px 0}
-#sidebar .sidebar-menu>ul>li>a{display:flex;align-items:center;gap:12px;min-height:46px;margin:0!important;padding:11px 14px!important;border-radius:10px!important;color:#334155!important;font-size:14px;font-weight:500;line-height:1.35;white-space:normal}
-#sidebar .sidebar-menu>ul>li>a>i{width:20px;min-width:20px;text-align:center;color:#718096;font-size:16px}
-#sidebar .sidebar-menu>ul>li>a:hover{background:#f1f5f8!important;color:#172b4d!important;transform:none!important}
-#sidebar .sidebar-menu>ul>li.active>a{background:#1c2830!important;color:#fff!important;box-shadow:0 5px 14px rgba(28,40,48,.16)!important}
-#sidebar .sidebar-menu>ul>li.active>a>i{color:#fff}
-#sidebar .sidebar-menu .list-divider{height:1px;margin:12px 8px;background:#e9eef3}
-#sidebar .sidebar-menu .submenu_class{padding:4px 0 6px 20px!important}
-#sidebar .sidebar-menu .submenu_class a{display:flex;align-items:center;gap:8px;padding:9px 12px!important;margin:2px 0!important;border-radius:8px!important;color:#596779!important;font-size:13px;white-space:normal}
-#sidebar .sidebar-menu .submenu_class a:hover{background:#f1f5f8!important;transform:none!important}
-.sidebar-overlay{background:rgba(15,23,42,.48)!important;backdrop-filter:blur(2px)}
-@media(max-width:991.98px){#sidebar{width:min(300px,86vw);margin-left:calc(-1 * min(300px,86vw));box-shadow:16px 0 40px rgba(15,23,42,.18)}.slide-nav #sidebar{margin-left:0}#sidebar .sidebar-inner{padding:14px 12px 24px}#sidebar .sidebar-menu>ul>li>a{min-height:44px;font-size:14px}.sidebar-overlay.opened{z-index:1040}}
-@media(min-width:992px){#sidebar{width:240px}body.mini-sidebar #sidebar{width:78px}body.mini-sidebar #sidebar .sidebar-menu>ul>li>a{justify-content:center;padding:12px 8px!important}body.mini-sidebar #sidebar .sidebar-menu>ul>li>a>i{margin:0}}
-</style>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const path = window.location.pathname;
-    const currentUrl = path.startsWith('/portal/bar-') ? '/portal/bar' : path;
-    const menuItems = document.querySelectorAll('#sidebar-menu a'); // Get all menu items (including submenus)
-
-    menuItems.forEach(item => {
-        const href = item.getAttribute('href');
-        if (href === currentUrl) {
-            // Add 'active' class to the <li> that contains the active link
-            const parentLi = item.closest('li');
-            parentLi.classList.add('active');
-
-            // If the active link is within a submenu, expand the parent submenu
-            const submenu = item.closest('.submenu');
-            if (submenu) {
-                submenu.querySelector('ul').style.display = 'block'; // Expand the parent submenu
-            }
-
-            // Ensure no background color or active class is added to submenu items
-            item.classList.remove('active');
-        }
-    });
-});
-
-
-
-</script>
+</nav>

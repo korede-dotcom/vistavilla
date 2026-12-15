@@ -12,3 +12,10 @@ exports.PushDevice = db.define('push_device', {
   userId: {type: DataTypes.UUID, allowNull: false},
   subscription: {type: DataTypes.JSON, allowNull: false}
 });
+
+exports.ReceptionAlert = db.define('reception_alert', {
+  userId: {type: DataTypes.UUID, allowNull: false},
+  title: {type: DataTypes.STRING, allowNull: false},
+  body: {type: DataTypes.TEXT, allowNull: false},
+  read: {type: DataTypes.BOOLEAN, defaultValue:false, allowNull:false}
+}, {indexes:[{fields:['userId','read','id']},{fields:['userId','id']}]});

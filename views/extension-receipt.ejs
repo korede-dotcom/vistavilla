@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/js/theme.js?v=1"></script>
+<link rel="stylesheet" href="/css/theme.css?v=5">
 <link rel="manifest" href="/manifest.webmanifest?v=3">
 <link rel="apple-touch-icon" href="/images/vistavilla-app-180.png">
 <link rel="stylesheet" href="/css/pwa.css?v=2">
@@ -9,7 +11,7 @@
 <link rel="stylesheet" href="/css/receipt.css?v=2">
 <style>
 .extension-receipt{max-width:760px;margin:30px auto;background:#fffdf8;color:#292823;box-shadow:0 24px 80px #0002;font:14px/1.6 Arial,sans-serif}.extension-head{padding:32px 44px;background:#212320;color:#fffdf8;border-bottom:3px solid #a49b83;display:flex;align-items:center;gap:22px}.extension-head img{width:92px;height:92px;object-fit:contain;background:transparent;flex:0 0 auto}.extension-brand{min-width:0}.extension-head h1{font:42px Georgia,serif;margin:10px 0 4px}.extension-body{padding:34px 44px}.extension-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:20px;margin:24px 0;background:#f2efe7}.extension-grid strong{display:block;font:18px Georgia,serif}.extension-charge{display:flex;justify-content:space-between;border-top:1px solid #ddd;padding:18px 0;font:20px Georgia,serif;gap:16px}.extension-note{color:#777;font-size:12px}.extension-actions{max-width:760px;margin:18px auto;display:flex;justify-content:flex-end;gap:8px}.extension-actions button{padding:10px 16px;cursor:pointer}@media(max-width:600px){.extension-receipt{margin:12px}.extension-head,.extension-body{padding:22px}.extension-head{gap:14px}.extension-head img{width:66px;height:66px}.extension-head h1{font-size:28px}.extension-grid{padding:14px;gap:12px}.extension-charge{font-size:16px}}
-@media print{body{background:white!important}.extension-actions,.pwa-install-button{display:none!important}.extension-receipt{margin:0;box-shadow:none}.extension-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{body{background:white!important}.extension-actions,.pwa-install-button,.theme-toggle{display:none!important}.extension-receipt{margin:0;box-shadow:none}.extension-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body class="receipt-page">
 <%
 const currency=value=>(Number(value||0)/100).toLocaleString('en-NG',{style:'currency',currency:'NGN'});

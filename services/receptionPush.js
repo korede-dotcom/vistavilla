@@ -1,7 +1,7 @@
 'use strict';
 const webpush = require('web-push');
 const {createHash, ECDH} = require('crypto');
-const {PushKey, PushDevice} = require('../models/ReceptionPush');
+const {PushKey, PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 const User = require('../models/User');
 const role = require('../utils/userRole');
 const authorized = user => user && user.status && ['ceo','hotelmanager'].includes(role(user));
@@ -72,15 +72,23 @@ async function testDevice(where) {
 }
 
 async function deliver(message) {
-  const devices = await PushDevice.findAll();
-  if (!devices.length) return;
-  const users = await User.findAll({where:{_id:devices.map(d=>d.userId)},attributes:['_id','role_id','status']});
+  const users = await User.findAll({where:{status:true,role_id:[1,4]},attributes:['_id','role_id','status']});
   const allowed = new Set(users.filter(authorized).map(user=>user._id));
+  if (allowed.size) {
+    await ReceptionAlert.bulkCreate([...allowed].map(userId=>({
+      userId, title:message.title, body:message.body
+    })), {hooks:false});
+  }
+  const devices = await PushDevice.findAll();
+  const counts = new Map();
   await Promise.all(devices.map(async device => {
     const remove = () => PushDevice.destroy({where:{id:device.id,userId:device.userId},hooks:false});
     if (!allowed.has(device.userId)) return remove();
     try {
-      await send(device.subscription,message,3600);
+      if (!counts.has(device.userId)) {
+        counts.set(device.userId, ReceptionAlert.count({where:{userId:device.userId,read:false}}));
+      }
+      await send(device.subscription,{...message,unread:await counts.get(device.userId)},3600);
     } catch (error) {
       if ([404,410].includes(error.statusCode)) return remove();
       console.warn('Reception notification delivery failed', error.statusCode || 'network error');

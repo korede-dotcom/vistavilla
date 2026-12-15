@@ -207,107 +207,34 @@
 <link rel="stylesheet" href="/css/app-tools.css?v=2">
 <script defer src="/js/app-tools.js?v=2"></script>
 <script src="/js/portal-response.js?v=2"></script>
+<link rel="stylesheet" href="/css/portal-shell.css?v=1">
+<script defer src="/js/portal-shell.js?v=1"></script>
 </head>
 <body>
 	<div class="main-wrapper">
-<div class="header">
-	<div class="header-left">
-		<a href="/portal/dashboard" class="logo"> <img src="/images/logo-2.png" width="50" height="70" alt="logo"> <span class="logoclass"><%= title %></span> </a>
-		<a href="/portal/dashboard" class="logo logo-small"> <img src="/images/logo-2.png" alt="Logo" width="30" height="30"> </a>
-	</div>
-	<a href="javascript:void(0);" id="toggle_btn"> <i class="fe fe-text-align-left"></i> </a>
-	<a class="mobile_btn" id="mobile_btn"> <i class="fas fa-bars"></i> </a>
-	<ul class="nav user-menu">
-		<li class="nav-item dropdown noti-dropdown">
-			<!-- <a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown"> <i class="fe fe-bell"></i> <span class="badge badge-pill">3</span> </a>
-			<div class="dropdown-menu notifications">
-				<div class="topnav-dropdown-header"> <span class="notification-title">Notifications</span> <a href="javascript:void(0)" class="clear-noti"> Clear All </a> </div>
-				<div class="noti-content">
-					<ul class="notification-list">
-						<li class="notification-message">
-							<a href="#">
-								<div class="media"> <span class="avatar avatar-sm">
-									<img class="avatar-img rounded-circle" alt="User Image" src="/portal/assets/img/profiles/avatar-02.jpg">
-									</span>
-									<div class="media-body">
-										<p class="noti-details"><span class="noti-title">Carlson Tech</span> has approved <span class="noti-title">your estimate</span></p>
-										<p class="noti-time"><span class="notification-time">4 mins ago</span> </p>
-									</div>
-								</div>
-							</a>
-						</li>
-						<li class="notification-message">
-							<a href="#">
-								<div class="media"> <span class="avatar avatar-sm">
-									<img class="avatar-img rounded-circle" alt="User Image" src="/portal/assets/img/profiles/avatar-11.jpg">
-									</span>
-									<div class="media-body">
-										<p class="noti-details"><span class="noti-title">International Software
-											Inc</span> has sent you a invoice in the amount of <span class="noti-title">$218</span></p>
-										<p class="noti-time"><span class="notification-time">6 mins ago</span> </p>
-									</div>
-								</div>
-							</a>
-						</li>
-						<li class="notification-message">
-							<a href="#">
-								<div class="media"> <span class="avatar avatar-sm">
-									<img class="avatar-img rounded-circle" alt="User Image" src="/portal/assets/img/profiles/avatar-17.jpg">
-									</span>
-									<div class="media-body">
-										<p class="noti-details"><span class="noti-title"><%=name %></span> sent a cancellation request <span class="noti-title">Apple iPhone
-											XR</span></p>
-										<p class="noti-time"><span class="notification-time">8 mins ago</span> </p>
-									</div>
-								</div>
-							</a>
-						</li>
-						<li class="notification-message">
-							<a href="#">
-								<div class="media"> <span class="avatar avatar-sm">
-									<img class="avatar-img rounded-circle" alt="User Image" src="/portal/assets/img/profiles/avatar-13.jpg">
-									</span>
-									<div class="media-body">
-										<p class="noti-details"><span class="noti-title">Mercury Software
-										Inc</span> added a new product <span class="noti-title">Apple
-										MacBook Pro</span></p>
-										<p class="noti-time"><span class="notification-time">12 mins ago</span> </p>
-									</div>
-								</div>
-							</a>
-						</li>
-					</ul>
-				</div>
-				<div class="topnav-dropdown-footer"> <a href="#">View all Notifications</a> </div>
-			</div> -->
-		</li>
-		<li class="nav-item dropdown has-arrow">
-			<a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown"> <span class="user-img"><img class="rounded-circle" src="/images/logo-2.png" width="31" alt="Vistavilla Apartments"></span> </a>
-			<div class="dropdown-menu">
-				<div class="user-header">
-					<div class="avatar avatar-sm"> <img src="/images/logo-2.png" alt="User Image" class="avatar-img rounded-circle"> </div>
-					<div class="user-text">
-						<h6><%= name %></h6>
-						<h6><%= email %></h6>
-						<p class="text-muted mb-0"><%= roleName %></p>
-					</div>
-				</div> 
-				<a class="dropdown-item" href="/portal/profile">My Profile</a>
-				 <!-- <a class="dropdown-item" href="settings.html">Account Settings</a>  -->
-				  <a class="dropdown-item" href="/portal">Logout</a> </div>
-		</li>
-	</ul>
-	<!-- <div class="top-nav-search">
-		<form>
-			<input type="text" class="form-control" placeholder="Search here">
-			<button class="btn" type="submit"><i class="fas fa-search"></i></button>
-		</form>
-	</div> -->
-</div>
+<header id="vv-top">
+<button id="vv-menu" type="button" aria-label="Toggle navigation" aria-controls="vv-nav"><i class="fas fa-bars"></i></button>
+<a class="vv-brand" href="/portal/dashboard"><img src="/images/logo-2.png" alt="">Vistavilla</a>
 <div id="app-tools">
 <section class="app-tools-panel" id="app-tools-panel" aria-label="App options" hidden>
 <header><strong>App options</strong><button type="button" class="app-tools-close" aria-label="Close app options">×</button></header>
 <div class="app-tools-actions"></div>
 </section>
-<button type="button" class="app-tools-launcher" aria-label="Open app options" aria-expanded="false" aria-controls="app-tools-panel"><span aria-hidden="true">⚙</span></button>
+<button type="button" class="app-tools-launcher" aria-label="Open app options" aria-expanded="false" aria-controls="app-tools-panel"><i class="fas fa-sliders-h"></i></button>
 </div>
+<% if (['hotelmanager','ceo'].includes(roleName)) { %>
+<button type="button" id="vv-bell" aria-label="Reception activity" aria-expanded="false" aria-controls="vv-inbox">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8ZM10 20a2.4 2.4 0 0 0 4 0"/></svg>
+<span id="vv-count" hidden></span></button>
+<section class="vv-pop" id="vv-inbox" aria-label="Reception activity" hidden>
+<div class="vv-row"><strong>Reception activity</strong><button type="button" id="vv-read" disabled>Mark all read</button></div>
+<div id="vv-events">Loading activity…</div>
+<a class="vv-all" href="/portal/activity-logs">View activity logs &amp; alert settings →</a>
+</section>
+<% } %>
+<button type="button" id="vv-user" aria-controls="vv-account" aria-expanded="false" aria-label="Account menu"><%= String(name || email || 'V').trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase() %></button>
+<section class="vv-pop" id="vv-account" hidden>
+<strong><%= name %></strong><small><%= email %> · <%= roleName %></small>
+<a href="/portal/profile">My profile</a><a href="/portal">Log out</a>
+</section>
+</header>

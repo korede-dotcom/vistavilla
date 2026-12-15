@@ -17,6 +17,8 @@ exports.middleware=(req,res,next)=>context.run(req,()=>{
  res.json=function(body){if(body&&body.status===false)rejected=true;return json.call(this,body);};
  res.once('finish',()=>{
   // Query strings, request bodies, cookies and secrets are intentionally excluded.
+  // Background inbox refreshes are not staff page visits.
+  if(req.method==='GET' && req.auditPath==='/portal/reception-push/inbox' && res.statusCode===200)return;
   const actor=metadata();
   if(push && req.user?.roleName==='hotel receptionist'){
    Promise.resolve().then(()=>{

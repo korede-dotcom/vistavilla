@@ -27,6 +27,7 @@ async function ensureStartupSchema(db, models) {
     if (db.getDialect() === 'postgres') {
       await db.query('SELECT pg_advisory_xact_lock(791204631)', { transaction });
     }
+    if (models.ReceptionAlert) await models.ReceptionAlert.sync({transaction});
     if (models.PushKey) await models.PushKey.sync({transaction});
     if (models.PushDevice) await models.PushDevice.sync({transaction});
     if (models.BalanceClearance) await models.BalanceClearance.sync({transaction});

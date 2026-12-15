@@ -1,0 +1,85 @@
+:root {
+  --vv-top: 64px; --vv-width: 268px; --vv-paper: #fff; --vv-ink: #213641;
+  --vv-sub: #596e7b; --vv-line: #e1e9ed; --vv-hover: #f3f7f8;
+  --vv-active: #def4ed; --vv-accent: #076655;
+}
+html[data-theme=dark] {
+  --vv-paper:#16252e; --vv-ink:#f2f7fa; --vv-sub:#afc2cc; --vv-line:#324751;
+  --vv-hover:#21353f; --vv-active:#14453f; --vv-accent:#8de6ce;
+}
+#vv-top,#vv-nav { position:fixed; left:0; font: 500 14px/1.45 system-ui,sans-serif; }
+#vv-top [hidden],#vv-nav [hidden],#vv-shade[hidden] { display:none!important }
+#vv-top {
+  top:0; right:0; height:var(--vv-top); background:#132c36; color:white;
+  display:flex; align-items:center; gap:8px; padding:0 22px 0 14px; z-index:1042;
+  box-shadow:0 2px 10px #10283018;
+}
+#vv-top button { border:0; cursor:pointer; font:inherit; }
+#vv-top>button,#vv-top .app-tools-launcher {
+  position:relative; display:grid; place-items:center; width:42px; height:42px;
+  flex:none; color:white; font-size:18px; background:transparent; box-shadow:none; border-radius:12px;
+}
+#vv-top button:focus-visible,#vv-nav a:focus-visible { outline:2px solid #44bba1 }
+#vv-top>button:hover,#vv-top button[aria-expanded=true],#vv-top .app-tools-launcher:hover { background:#ffffff1c }
+#vv-top .vv-brand { color:white!important; font:600 21px Georgia,serif; letter-spacing:.3px; display:flex; align-items:center; gap:8px; margin-right:auto; text-decoration:none }
+.vv-brand img { width:44px; height:44px; object-fit:contain }
+#vv-top #app-tools { position:static; font:inherit; z-index:auto }
+#vv-top .app-tools-panel { top:calc(100% + 8px); bottom:auto; right:12px; color:var(--vv-ink); background:var(--vv-paper) }
+#vv-top #vv-user { width:36px;height:36px; font-size:13px; font-weight:700; border-radius:50%; background:#bfeadf; color:#123c38 }
+#vv-count { position:absolute; top:0;right:-3px; color:white; background:#cf2945; font:bold 11px/17px system-ui; padding:0 4px; min-width:17px; border-radius:20px; box-shadow:0 0 0 2px #132c36 }
+#vv-top .vv-pop {
+  position:absolute; right:12px; top:calc(100% + 8px); width:min(390px,100vw - 24px);
+  background:var(--vv-paper); color:var(--vv-ink); border:1px solid var(--vv-line); border-radius:18px;
+  box-shadow:0 15px 50px #10283033; overflow:auto; max-height:calc(100dvh - var(--vv-top) - 24px);
+}
+#vv-top #vv-account { width:min(280px,100vw - 24px); padding:18px; overflow-wrap:anywhere }
+#vv-account a,#vv-account small { display:block; padding:8px 0; color:var(--vv-ink)!important }
+#vv-top .vv-row { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--vv-line); gap:8px }
+#vv-top #vv-read,.vv-all { font-size:13px; font-weight:600; background:transparent; color:var(--vv-accent)!important; padding:8px 0 }
+#vv-read:disabled { opacity:.55 }
+#vv-events { max-height:54dvh; overflow:auto; overscroll-behavior:contain; padding:10px 16px; font-weight:400 }
+#vv-events article { padding:12px 0 12px 16px; position:relative; overflow-wrap:anywhere }
+#vv-events article+article { border-top:1px solid var(--vv-line) }
+#vv-events .unread:before { content:''; position:absolute; left:0; top:18px; width:8px; height:8px; border-radius:50%; background:#17a78d }
+#vv-events strong,#vv-events time { display:block }
+#vv-events time { font-size:12px; margin-top:4px; color:var(--vv-sub) }
+#vv-inbox .vv-all { display:block; text-align:center; padding:15px; border-top:1px solid var(--vv-line) }
+#vv-nav {
+  top:var(--vv-top); bottom:0; width:min(var(--vv-width),90vw); overflow-y:auto; overscroll-behavior:contain;
+  background:var(--vv-paper); color:var(--vv-ink); padding:16px 12px calc(24px + env(safe-area-inset-bottom));
+  border-right:1px solid var(--vv-line); z-index:1041; scrollbar-width:thin;
+}
+#vv-nav .vv-search { display:flex; align-items:center; gap:10px; background:var(--vv-hover); padding:0 12px; border:1px solid var(--vv-line); border-radius:12px; color:var(--vv-sub); margin:0 4px 14px }
+#vv-nav input { min-width:0; width:100%; height:40px; color:var(--vv-ink); background:transparent; border:none; font-size:16px }
+#vv-nav ul { padding:0; margin:0; list-style:none }
+#vv-nav .vv-label { margin:18px 14px 6px; color:var(--vv-sub); font-size:10.5px; letter-spacing:1.6px; font-weight:700; text-transform:uppercase }
+#vv-nav a { display:flex; gap:12px; align-items:center; border-radius:11px; min-height:44px; padding:10px 12px; margin:2px 0; text-decoration:none; color:var(--vv-ink)!important; transition:background .15s }
+#vv-nav a>i { color:var(--vv-sub); width:20px; text-align:center; font-size:16px }
+#vv-nav a:hover { background:var(--vv-hover) }
+#vv-nav a[aria-current] { background:var(--vv-active); font-weight:650 }
+#vv-nav a[aria-current],#vv-nav a[aria-current] i,#vv-nav a[aria-expanded=true] { color:var(--vv-accent)!important }
+#vv-nav .menu-arrow { margin-left:auto; width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); transition:transform .15s }
+#vv-nav [aria-expanded=true] .menu-arrow { transform:rotate(45deg) }
+#vv-nav ul ul { margin-left:22px; padding-left:8px; border-left:1px solid var(--vv-line) }
+#vv-nav ul ul a { font-size:13px; min-height:40px }
+#vv-nav ul ul i { display:none }
+#vv-top ~ .page-wrapper { margin-left:var(--vv-width); padding-top:var(--vv-top) }
+#vv-top ~ .page-wrapper>.content>.page-header:first-child .mt-5 { margin-top:0!important }
+#vv-top ~ .page-wrapper .card { border-radius:16px; box-shadow:0 2px 10px #132c360a; border:1px solid var(--vv-line) }
+#vv-top ~ .page-wrapper .btn { border-radius:10px }
+#vv-shade { position:fixed; inset:var(--vv-top) 0 0; background:#10283266; backdrop-filter:blur(3px); z-index:1040 }
+#vv-nav[hidden] ~ .page-wrapper { margin-left:0 }
+@media(max-width:991.98px) {
+  :root { --vv-top:58px; --vv-width:320px }
+  #vv-top { padding:0 10px 0 4px; gap:3px }
+  #vv-top ~ .page-wrapper { margin-left:0 }
+  #vv-top .vv-brand { font-size:19px; gap:4px }
+  .vv-brand img { width:34px;height:34px }
+  body:has(#vv-nav:not([hidden])) { overflow:hidden }
+  #vv-nav { border-radius:0 18px 18px 0 }
+  #vv-nav:not([hidden]) { animation:vv-open .18s ease-out }
+}
+@keyframes vv-open { from {transform:translateX(-100%)} }
+@media(max-width:365px) { .vv-brand img { display:none } }
+@media(prefers-reduced-motion:reduce) { #vv-nav { animation:none!important } }
+@media print { #vv-top,#vv-nav,#vv-shade { display:none!important } #vv-top ~ .page-wrapper { margin:0;padding:0 } }

@@ -2,7 +2,8 @@
 const router = require('express').Router();
 const handle = require('express-async-handler');
 const push = require('../services/receptionPush');
-const {PushDevice} = require('../models/ReceptionPush');
+const {Op} = require('sequelize');
+const {PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 
 router.use(require('../middleware/checkAuthCookie'), (req,res,next) => {
   res.set('Cache-Control','no-store');
@@ -13,6 +14,21 @@ router.use(require('../middleware/checkAuthCookie'), (req,res,next) => {
 });
 router.get('/', handle(async (req,res) => {
   res.json({publicKey:(await push.credentials()).publicKey});
+}));
+router.get('/inbox', handle(async (req,res) => {
+  const where = {userId:req.user._id};
+  const items = await ReceptionAlert.findAll({where, order:[['id','DESC']], limit:30,
+    attributes:['id','title','body','createdAt','read']});
+  const unread = await ReceptionAlert.count({where:{...where,read:false}});
+  res.json({items,unread});
+}));
+router.post('/read', handle(async (req,res) => {
+  const through = req.body?.through;
+  if (!Number.isSafeInteger(through) || through < 1) return res.sendStatus(400);
+  await ReceptionAlert.update({read:true}, {where:{
+    userId:req.user._id,read:false,id:{[Op.lte]:through}
+  },hooks:false});
+  res.json({ok:true});
 }));
 router.post('/:action', handle(async (req,res) => {
   const subscription = push.subscription(req.body);
