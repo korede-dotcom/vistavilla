@@ -50,22 +50,41 @@ function activity(req, failed) {
     tag: req.auditId};
 }
 
+async function send(subscription, message, TTL) {
+  const vapidDetails = {subject:'https://vistavillaapartments.org', ...await credentials()};
+  return webpush.sendNotification(subscription, JSON.stringify(message), {vapidDetails,TTL,timeout:10000});
+}
+
+async function testDevice(where) {
+  const device = await PushDevice.findOne({where});
+  if (!device) return {enabled:false};
+  try {
+    await send(device.subscription, {
+      title:'Vistavilla test notification',
+      body:'Reception alerts are working on this device.'
+    }, 60);
+    return {enabled:true, accepted:true};
+  } catch (error) {
+    if (![404,410].includes(error.statusCode)) return {enabled:true, accepted:false};
+    await PushDevice.destroy({where,hooks:false});
+    return {enabled:false};
+  }
+}
+
 async function deliver(message) {
   const devices = await PushDevice.findAll();
   if (!devices.length) return;
   const users = await User.findAll({where:{_id:devices.map(d=>d.userId)},attributes:['_id','role_id','status']});
   const allowed = new Set(users.filter(authorized).map(user=>user._id));
-  const vapidDetails = {subject:'https://vistavillaapartments.org', ...await credentials()};
   await Promise.all(devices.map(async device => {
     const remove = () => PushDevice.destroy({where:{id:device.id,userId:device.userId},hooks:false});
     if (!allowed.has(device.userId)) return remove();
     try {
-      await webpush.sendNotification(device.subscription, JSON.stringify(message),
-        {vapidDetails,TTL:3600,timeout:10000});
+      await send(device.subscription,message,3600);
     } catch (error) {
       if ([404,410].includes(error.statusCode)) return remove();
       console.warn('Reception notification delivery failed', error.statusCode || 'network error');
     }
   }));
 }
-module.exports = {authorized,deviceId,credentials,subscription,activity,deliver};
+module.exports = {authorized,deviceId,credentials,subscription,activity,deliver,testDevice};

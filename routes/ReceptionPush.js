@@ -19,6 +19,9 @@ router.post('/:action', handle(async (req,res) => {
   if (!subscription) return res.sendStatus(400);
   const where = {id:push.deviceId(subscription.endpoint), userId:req.user._id};
   switch (req.params.action) {
+    case 'test':
+      if (req.user.roleName !== 'ceo') return res.sendStatus(403);
+      return res.json(await push.testDevice(where));
     case 'enable':
       await PushDevice.upsert({...where,subscription},{hooks:false});
       break;

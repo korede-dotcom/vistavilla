@@ -1,6 +1,7 @@
 (async function () {
   'use strict';
   const button = document.getElementById('reception-alerts');
+  const testButton = document.getElementById('test-reception-alerts');
   const feedback = document.getElementById('reception-feedback');
   if (!window.isSecureContext || !('Notification' in window) ||
       !('PushManager' in window) || !navigator.serviceWorker) {
@@ -17,6 +18,7 @@
   let enabled = false;
   function show(state) {
     enabled = state;
+    if (testButton) testButton.disabled = !enabled;
     button.textContent = enabled ? 'Disable alerts' : 'Enable alerts';
     feedback.textContent = enabled ? 'Alerts are on for this device.' : 'Alerts are off for this device.';
   }
@@ -27,7 +29,30 @@
     let subscription = await registration.pushManager.getSubscription();
     show(subscription && (await api('/status', subscription)).enabled);
     button.disabled = false;
+    if (testButton) testButton.onclick = async () => {
+      testButton.disabled = button.disabled = true;
+      feedback.textContent = 'Sending a test to this device…';
+      try {
+        const result = await api('/test', subscription);
+        if (!result.enabled) {
+          show(false);
+          feedback.textContent = 'This device is no longer registered. Enable alerts again.';
+          await subscription.unsubscribe();
+          subscription = null;
+        } else {
+          feedback.textContent = result.accepted
+            ? 'Test sent. Check this device’s notifications.'
+            : 'The push service could not accept the test. Try again shortly.';
+        }
+      } catch {
+        feedback.textContent = 'Could not confirm the test. Check your connection and reload.';
+      } finally {
+        button.disabled = false;
+        testButton.disabled = !enabled;
+      }
+    };
     button.onclick = async () => {
+      if (testButton) testButton.disabled = true;
       button.disabled = true;
       try {
         if (enabled) {
@@ -46,7 +71,7 @@
         }
       } catch {
         feedback.textContent = 'Could not update alerts. Check your connection and notification permissions, then reload.';
-      } finally { button.disabled = false; }
+      } finally { button.disabled = false; if (testButton) testButton.disabled = !enabled; }
     };
   } catch {
     feedback.textContent = 'Unable to check alerts. Sign in again or reload this page.';

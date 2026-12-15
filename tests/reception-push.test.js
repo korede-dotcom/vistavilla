@@ -72,7 +72,7 @@ test('notification tap opens only the portal activity log',async()=>{
   assert.equal(target,'/portal/activity-logs');
 });
 test('alerts require opt-in, support denial, and can be disabled on this device',async()=>{
-  const button={}, feedback={}, calls=[];
+  const button={}, testButton={}, feedback={}, calls=[];
   const key=webpush.generateVAPIDKeys().publicKey;
   let permission='denied';
   const registration={pushManager:{
@@ -83,21 +83,46 @@ test('alerts require opt-in, support denial, and can be disabled on this device'
     }
   }};
   await vm.runInNewContext(fs.readFileSync('views/js/reception-alerts.js','utf8'),{
-    document:{getElementById:id=>id==='reception-alerts'?button:feedback},
+    document:{getElementById:id=>id==='reception-alerts'?button:id==='test-reception-alerts'?testButton:feedback},
     window:{isSecureContext:true,Notification:{},PushManager:{}},
     navigator:{serviceWorker:{register:async()=>registration,ready:Promise.resolve(registration)}},
     Notification:{requestPermission:async()=>permission},atob,
     fetch:async url=>{
       calls.push(url);
-      return {ok:true,json:async()=>({publicKey:key,enabled:url.endsWith('/enable')})};
+      return {ok:true,json:async()=>({publicKey:key,enabled:true,accepted:true})};
     }
   });
+  assert.equal(testButton.disabled,true);
   assert.equal(button.textContent,'Enable alerts');
   await button.onclick();
   assert.match(feedback.textContent,/Allow notifications/);
   permission='granted';
   await button.onclick();
   assert.equal(button.textContent,'Disable alerts');
+  assert.equal(testButton.disabled,false);
+  await testButton.onclick();
+  assert.match(feedback.textContent,/Test sent/);
   await button.onclick();
-  assert.deepEqual(calls,['/portal/reception-push','/portal/reception-push/enable','/portal/reception-push/disable','unsubscribe']);
+  assert.deepEqual(calls,['/portal/reception-push','/portal/reception-push/enable','/portal/reception-push/test','/portal/reception-push/disable','unsubscribe']);
+});
+test('only the CEO can test a subscription saved to their own account',async t=>{
+  stub('../middleware/checkAuthCookie',(req,res,next)=>next());
+  const router=require('../routes/ReceptionPush');
+  const devices=require('../models/ReceptionPush').PushDevice;
+  devices.findOne=async({where})=>{
+    assert.equal(where.id,push.deviceId(subscription.endpoint));
+    return where.userId===1 ? {subscription} : null;
+  };
+  const send=t.mock.method(webpush,'sendNotification',async()=>{});
+  function request(roleName,_id) {
+    return new Promise((resolve,reject)=>{
+      router.handle({method:'POST',url:'/test',body:subscription,user:{roleName,_id},
+        is:()=>true,get:()=>'same-origin'}, {set(){},sendStatus:resolve,json:resolve},reject);
+    });
+  }
+  assert.equal(await request('hotelmanager',1),403);
+  assert.deepEqual(await request('ceo',2),{enabled:false});
+  assert.deepEqual(await request('ceo',1),{enabled:true,accepted:true});
+  assert.equal(send.mock.callCount(),1);
+  assert.equal(send.mock.calls[0].arguments[0],subscription);
 });
