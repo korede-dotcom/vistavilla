@@ -1,5 +1,5 @@
 'use strict';
-const allowed=['id','_id','booking_id','guest_name','room_number','old_room_number','new_room_number','reference_id','booking_reference','expense_name','amount','payment_amount','balance','balance_after','total_amount','new_total','old_total','amount_paid_now','added_nights','checked_in','checked_out','status','caution_fee_amount','caution_fee_status','room_name','category_name','name','roleName','caution_fee_default','amount_paid'];
+const allowed=['booked_from','for','id','_id','booking_id','guest_name','room_number','old_room_number','new_room_number','reference_id','booking_reference','expense_name','amount','payment_amount','balance','balance_after','total_amount','new_total','old_total','amount_paid_now','added_nights','checked_in','checked_out','status','caution_fee_amount','caution_fee_status','room_name','category_name','name','roleName','caution_fee_default','amount_paid'];
 function safeRecord(data){
  if(!data||typeof data!=='object')return {};
  return Object.fromEntries(allowed.filter(key=>['string','number','boolean'].includes(typeof data[key])).map(key=>[key,typeof data[key]==='string'?data[key].replace(/[\r\n\t]/g,' ').slice(0,150):data[key]]));

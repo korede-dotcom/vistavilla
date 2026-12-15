@@ -34,21 +34,7 @@ function subscription(input) {
   } catch { return null; }
 }
 
-function activity(req, failed) {
-  if (req.user?.roleName !== 'hotel receptionist') return;
-  const changes = req.receptionChanges || [];
-  const booking = changes.some(c => c.resource === 'hotelbooking' && c.action === 'create');
-  const visit = req.method === 'GET' && req.headers?.['sec-fetch-mode'] === 'navigate';
-  if (!changes.length && !visit && !['POST','PUT','PATCH','DELETE'].includes(req.method)) return;
-  const first = changes[0];
-  const action = booking ? 'created a booking' : failed ? 'had an unsuccessful action' :
-    first ? ({create:'created',update:'updated',delete:'deleted'}[first.action.split('_')[0]] || 'changed') +
-      ' ' + (first.resource === 'hotelbooking' ? 'a booking' : first.resource.replace(/_/g,' ')) :
-    visit ? 'viewed a portal page' : 'submitted a portal request';
-  return {title: booking ? 'New booking' : 'Reception activity',
-    body: String(req.user.name || 'Reception').slice(0,60) + ' ' + action + '.',
-    tag: req.auditId};
-}
+const activity = require('../utils/notificationEvent');
 
 async function send(subscription, message, TTL) {
   const vapidDetails = {subject:'https://vistavillaapartments.org', ...await credentials()};
@@ -61,7 +47,7 @@ async function testDevice(where) {
   try {
     await send(device.subscription, {
       title:'Vistavilla test notification',
-      body:'Reception alerts are working on this device.'
+      body:'Activity alerts are working on this device.'
     }, 60);
     return {enabled:true, accepted:true};
   } catch (error) {

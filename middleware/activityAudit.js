@@ -20,7 +20,7 @@ exports.middleware=(req,res,next)=>context.run(req,()=>{
   // Background inbox refreshes are not staff page visits.
   if(req.method==='GET' && req.auditPath==='/portal/reception-push/inbox' && res.statusCode===200)return;
   const actor=metadata();
-  if(push && req.user?.roleName==='hotel receptionist'){
+  if(push && req.receptionChanges?.length){
    Promise.resolve().then(()=>{
     const message=push.activity(req,rejected||res.statusCode>=400);
     if(message)return push.deliver(message);
@@ -35,11 +35,29 @@ exports.install=(db,notifications)=>{
  push=notifications;
  if(db.vistavillaAuditInstalled)return;
  db.vistavillaAuditInstalled=true;
- async function record(action,model,id,fields,options,data={}){
-  if(['activity_log','push_key','push_device'].includes(model))return;
+ async function record(action,model,id,fields,options,data={},previous={}){
+  if(['activity_log','push_key','push_device','reception_alert'].includes(model))return;
   const req=context.getStore();
-  if(req?.user?.roleName==='hotel receptionist'){
-   const remember=()=>{(req.receptionChanges ||= []).push({action,resource:model});};
+  if (push && (req || options.automaticStay)) {
+   const change = {
+    action:action.replace(/_many$/,''), resource:model, fields,
+    source:data.booked_from, status:data.status, previousStatus:previous.status,
+    feeStatus:data.caution_fee_status, imageType:data.for,
+    stockAdded:model==='Drink' && Number(data.totalStock) > Number(action==='create' ? 0 : previous.totalStock)
+   };
+   const remember = () => {
+    if (model==='hotelbooking' && options.automaticStay) {
+     const arriving = options.automaticStay==='check-in';
+     const room = data.room_number ? 'Room '+data.room_number : 'a room';
+     const title = arriving ? 'Automatic check-in' : 'Automatic checkout';
+     const body = 'System checked '+(arriving?'in':'out')+' a booking for '+room+'.';
+     // Delivery failures must not interrupt the scheduler or delay the next room.
+     Promise.resolve().then(()=>push.deliver({title,body,tag:randomUUID()}))
+      .catch(()=>console.warn('Automatic stay alert unavailable'));
+    } else if (req) {
+     (req.receptionChanges ||= []).push(change);
+    }
+   };
    if(options.transaction)options.transaction.afterCommit(remember);
    else remember();
   }
@@ -54,7 +72,15 @@ exports.install=(db,notifications)=>{
   await Log.create({...metadata(),action,description,resource:model,record_id:id==null?null:String(id),outcome:'success',fields:cleanFields(fields)},options.transaction?{transaction:options.transaction}:{});
  }
  for(const [hook,action] of [['afterCreate','create'],['afterUpdate','update'],['afterDestroy','delete']]) {
-  db.addHook(hook,async(instance,options)=>record(action,instance.constructor.name,instance.get(instance.constructor.primaryKeyAttribute),instance.changed()||[],options,{...words.safeRecord(instance.get({plain:true})),...(options.postponedFrom ? {start:instance.get('start'),end:instance.get('end')} : {})}));
+  db.addHook(hook,async(instance,options)=>{
+   const model=instance.constructor.name;
+   const raw=instance.get({plain:true});
+   const data=words.safeRecord(raw);
+   if(model==='Drink')data.totalStock=raw.totalStock;
+   if(options.postponedFrom)Object.assign(data,{start:instance.get('start'),end:instance.get('end')});
+   await record(action,model,instance.get(instance.constructor.primaryKeyAttribute),instance.changed()||[],options,data,
+    {status:instance.previous?.('status'),totalStock:instance.previous?.('totalStock')});
+  });
  }
  for(const hook of ['beforeBulkUpdate','beforeBulkDestroy']){
   db.addHook(hook,async options=>{
@@ -74,7 +100,7 @@ exports.install=(db,notifications)=>{
     const id=where.id||where._id||where.reference_id||where.booking_id;
     const records=Array.isArray(first)?first.map(instance=>words.safeRecord(instance.get?instance.get({plain:true}):instance)):options.vistavillaAuditRecords;
     if(records&&records.length){
-     for(const row of records)await record(action,model.name,row.id||row._id||id,Object.keys(options.attributes||{}),options,{...row,...words.safeRecord(options.attributes||{})});
+     for(const row of records)await record(action,model.name,row.id||row._id||id,Object.keys(options.attributes||{}),options,{...row,...words.safeRecord(options.attributes||{})},row);
     }else if(!records)await record(action,model.name,['string','number'].includes(typeof id)?id:null,Object.keys(options.attributes||{}),options,words.safeRecord(options.attributes||{}));
    }
   });

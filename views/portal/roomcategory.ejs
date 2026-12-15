@@ -23,16 +23,16 @@
 						<div class="card card-table">
 							<div class="card-body booking_card">
 								<div class="table-responsive">
-									<table class="datatable table table-stripped table table-hover table-center mb-0">
+									<table class="datatable vv-stack table table-stripped table table-hover table-center mb-0">
 										<thead>
 											<tr>
-												<th>category ID</th>
+												<th>Category ID</th>
 												<th>Name</th>
 												<th>Room Type</th>
 												<th>Room Count</th>
 												<th>Amount</th>
-												<th>No Bed</th>
-												<th>No Guest</th>
+												<th>Beds</th>
+												<th>Guests</th>
 												<th>Date created</th>
 												<% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
 												<th class="text-right">Actions</th>
@@ -48,7 +48,7 @@
 															<a href="#" onclick="openCategoryEditor(<%= result._id %>); return false;" class="avatar avatar-sm mr-2">
 																<img class="avatar-img rounded-circle" src="<%= (result.picture||[])[0] || '/images/logo.png' %>" alt="User Image">
 															</a>
-															<a href="#" onclick="openCategoryEditor(<%= result._id %>); return false;"><%= result.category_name %><span>#0001</span></a>
+															<a href="#" onclick="openCategoryEditor(<%= result._id %>); return false;"><%= result.category_name %></a>
 														</h2>
 													</td>
 													<td><%= result.room_type %></td>

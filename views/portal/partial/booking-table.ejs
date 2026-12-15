@@ -1,0 +1,24 @@
+<%
+const stamp = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'});
+const date = value => value ? stamp.format(new Date(value)) : '—';
+%>
+  <div class="card vv-directory"><div class="table-responsive">
+    <table class="datatable table vv-stack" data-order="[]">
+      <thead><tr><th>Guest / booking</th><th>Room</th><th>Arrival → departure</th><th>Amount</th><th>Check-in</th></tr></thead>
+      <tbody>
+      <% bookings.forEach(item=>{ const link='/portal/check-in?key='+encodeURIComponent(item.reference_id); %>
+        <tr>
+          <td data-order="<%= item.guest_name %>"><a class="vv-link" href="<%= link %>"><%= item.guest_name %></a>
+            <small><a href="<%= link %>"><%= item.reference_id %></a></small>
+            <details><summary>Booking details</summary><%= item.guest_phone %><br><%= item.guest_email %><br>Booked <%= date(item.createdAt) %></details></td>
+          <td data-label="Room"><b><%= item.room_number %> · <%= item.room_name %></b><small><%= item.category_name %></small></td>
+          <td data-label="Stay" data-order="<%= +new Date(item.start) %>"><%= date(item.start) %><small>→ <%= date(item.end) %></small></td>
+          <td data-label="Amount" data-order="<%= Number(item.amount) %>"><b><%= money(item.amount) %></b>
+            <small><span class="vv-pill" data-status="<%= item.status %>"><%= item.status %></span></small></td>
+          <td data-label="Check-in"><%= item.checked_out?'Checked out':item.checked_in?'Checked in':'Awaiting check-in' %>
+            <small><%= item.booked_from %> · <%= item.checked_in_by %></small></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div></div>

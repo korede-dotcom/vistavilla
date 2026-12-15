@@ -1,4 +1,4 @@
-﻿<%- include('partial/header', { title: 'Vistavilla Apartment',email:email,roleName:roleName }) %>
+<%- include('partial/header', { title: 'Vistavilla Apartment',email:email,roleName:roleName }) %>
 <%- include('partial/sidebar', { name: name}) %>
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
@@ -19,34 +19,25 @@
 </style>
 		<div class="page-wrapper">
 			<div class="content container-fluid">
-				<div class="page-header">
-					<div class="row align-items-center">
-						<div class="col">
-							<div class="mt-5">
-								<h4 class="card-title mt-2">All Rooms</h4>
-                                <% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
-                                <a href="/portal/add-room" class="btn btn-primary mb-3">Add Room</a>
-                                <% } %>
-                            </div>
-						</div>
-					</div>
-				</div>
-				<div class="row">
+				<div class="vv-heading">
+  <div><div class="vv-kicker">Inventory</div><h1>Rooms</h1></div>
+  <div class="vv-actions">
+  <a class="btn btn-outline-secondary" href="/portal/room-transfers">Transfers</a>
+  <% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
+    <a class="btn btn-primary" href="/portal/add-room">+ Add room</a>
+  <% } %>
+  </div>
+</div>
+<div class="row">
 					<div class="col-sm-12">
 						<div class="card card-table">
 							<div class="card-body booking_card">
 								<div class="table-responsive">
-									<table class="table table-stripped table table-hover table-center mb-0">
+									<table class="table vv-stack table-stripped table table-hover table-center mb-0">
 										<thead>
 											<tr>
-												<th>Room ID</th>
-												<th>Name</th>
-												<th>Room Category</th>
-												<th>No Beds</th>
-												<th>No Guests</th>
-												<th>Time</th>
-												<th>Status</th>
-												<th>Retention</th>
+												<th>Room</th><th>Category</th><th>Capacity</th><th>Created</th><th>Status</th>
+                        <th>Retention</th>
 												<% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
 												<th class="text-right">Actions</th>
 												<% } %>
@@ -56,26 +47,18 @@
 											<% data.forEach(result => { %>
 											
 											<tr>
-												<td><%=result.id%></td>
-												<td>
-													<h2 class="table-avatar">
-                                                    <a class="avatar avatar-sm mr-2"><img class="avatar-img rounded-circle" src=<%= result.picture[0]%> alt="Room  Image"></a>
-                                                    <a><%=result.room_name%> <span><%=result.room_number%></span></a>
-                                                    </h2>
-                                                </td>
-												<td><%= result.category_name %></td>
-												<td><%=result.num_beds%></td>
-												<td><%=result.number_of_guests %></td>
-												<td><%= new Date(result.createdAt).toISOString().slice(0, 10).replace(/-/g, '/') %></td>
-												<td>
-													<div class="actions">
-														<a href="#" class="btn btn-sm bg-success-light mr-2">
-															<%= result.status.toString() === 'true' || result.status.toString() === 'true' ? "inactive" : "active" %>
-														</a>
-													</div>
-												</td>
-												<td>
-													<% if (result.is_retained) { %>
+												<td><div class="vv-room-name">
+  <% if (result.picture && result.picture[0]) { %><img src="<%= result.picture[0] %>" alt="" loading="lazy"><% } %>
+  <div><strong><%= result.room_name %> · <%= result.room_number %></strong><small>ID <%= result.id %></small></div>
+</div></td>
+<td><%= result.category_name %></td>
+<td><%= result.num_beds %> beds<small><%= result.number_of_guests %> guests</small></td>
+<td><%= new Date(result.createdAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %></td>
+<td><% const booked=String(result.status)==='true'; %>
+  <span class="vv-pill" data-status="<%= booked?'booked':'available' %>"><%= booked?'Booked':'Available' %></span>
+</td>
+<td>
+<% if (result.is_retained) { %>
 														<span class="retention-badge">
 															<i class="fas fa-lock"></i> RETAINED
 														</span>

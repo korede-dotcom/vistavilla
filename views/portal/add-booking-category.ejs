@@ -1,90 +1,6 @@
 <%- include('partial/header', { title: 'Vistavilla Apartment',email:email,roleName:roleName }) %>
 <%- include('partial/sidebar', { name: name}) %>
 <style>
-.room-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px;
-	cursor: pointer;
-}
-
-.room-box {
-    flex: 1 1 calc(25% - 10px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px;
-    border: 2px solid #ccc;
-    border-radius: 10px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-    margin: 10px 0;
-    background-color: #fff;
-    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-}
-
-.room-box:hover {
-    transform: scale(1.05);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
-}
-
-.room-box i {
-    font-size: 2em;
-    color: #1c2830; /* Fancy color */
-}
-
-.room-info {
-    margin-left: 15px;
-}
-
-.room-info h2 {
-    margin: 0;
-    font-size: 1.5em;
-}
-
-.room-info .status {
-    margin-top: 5px;
-    font-weight: bold;
-    font-size: 1.1em;
-}
-
-.booked {
-    border-color: #c62828;
-    background-color: #ffe6e6;
-}
-
-.booked .status {
-    color: #b71c1c;
-}
-
-.available {
-    border-color: #28a745;
-    background-color: #e6ffe6;
-}
-
-.available .status {
-    color: #28a745;
-}
-
-/* Responsive Design */
-@media (max-width: 1200px) {
-    .room-box {
-        flex: 1 1 calc(33.33% - 10px);
-    }
-}
-
-@media (max-width: 768px) {
-    .room-box {
-        flex: 1 1 calc(50% - 10px);
-    }
-}
-
-@media (max-width: 480px) {
-    .room-box {
-        flex: 1 1 100%;
-    }
-}
-
 /* Pricing Info Card Animation */
 @keyframes fadeInDown {
     from {
@@ -150,20 +66,6 @@
     color: black;
     text-decoration: none;
     cursor: pointer;
-}
-
-button {
-    padding: 10px 20px;
-    margin-top: 20px;
-    background-color: #1c2830;
-    color: #fff;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-button:hover {
-    background-color: #882162;
 }
 
 .form-control.bg-white {
@@ -247,32 +149,29 @@ button:hover {
 <link rel="stylesheet" href="/css/booking-dialog.css?v=1">
 		<div class="page-wrapper">
 			<div class="content container-fluid">
-				<div class="page-header">
-					<div class="row align-items-center">
-						<div class="col">
-							
-							<h3 class="page-title mt-5">room of <%=category_name%></h3> 
-							<a href="/portal/add-booking">Go back</a> <br/>
-							<small>create a new booking by clicking on available room</small>
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-lg-12">
-						<div class="room-container">
-							<!-- Room Boxes -->
+				<div class="vv-heading">
+  <div><a class="vv-kicker" href="/portal/add-booking">← Change category</a>
+    <h1><%= category_name %></h1></div>
+  <div class="vv-rate"><span id="price" aria-live="polite"></span> / night</div>
+</div>
+<div class="vv-heading">
+  <p>Select a room to enter stay dates and guest details.</p>
+  <label class="vv-only"><input id="available-only" type="checkbox"> Available now only</label>
+</div>
+<div class="row"><div class="col-lg-12"><div class="room-container">
+<div class="vv-choices vv-rooms">
 <% categories.forEach(element => { %>
-    <div data-room-id="<%= element._id %>" class="room-box <%= element.status ? 'booked' : 'available' %>" onclick="openModal('<%= element.room_number %>', '<%= element.room_name %>', this.querySelector('.status').textContent,'<%= element._id %>')">
-        <i class="fas <%= element.status ? 'fa-key' : 'fa-door-open' %>"></i>
-        <div class="room-info">
-            <h2>Room <%= element.room_number %> </h2>
-            <p id="price"></p>
-            <p><%= element.room_name %></p> 
-            <p class="status"><%= element.status ? 'Booked' : 'Available' %></p>
-            
-        </div>
-    </div>
+  <button type="button" data-room-id="<%= element._id %>" data-room-number="<%= element.room_number %>" data-room-name="<%= element.room_name %>"
+    class="room-box <%= element.status ? 'booked' : 'available' %>"
+    onclick="openModal(this.dataset.roomNumber,this.dataset.roomName,this.querySelector('.status').textContent,this.dataset.roomId)">
+    <i class="fas <%= element.status ? 'fa-key' : 'fa-door-open' %>"></i>
+    <span class="status"><%= element.status ? 'Booked' : 'Available' %></span>
+    <strong>Room <%= element.room_number %></strong>
+    <span><%= element.room_name %></span>
+  </button>
 <% }) %>
+</div>
+<p id="no-rooms" hidden>No rooms match this selection.</p>
 
 <!-- Modal Structure -->
 <div id="roomModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalRoomNumber" tabindex="-1">
@@ -434,36 +333,16 @@ button:hover {
 	<script src="/portal/assets/plugins/raphael/raphael.min.js"></script>
 	<script src="/portal/assets/js/script.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script defer src="/js/room-occupancy.js"></script>
     <script src="/js/booking-pricing.js?v=2"></script>
     <script>
         // Function to open the modal
         let room_id, room_name, room_number;
-        async function refreshOccupancy() {
-            if (document.hidden) return;
-            try {
-                const category = new URLSearchParams(location.search).get('id');
-                const response = await fetch('/portal/add-booking/occupancy/' + encodeURIComponent(category));
-                if (!response.ok) return;
-                for (const {_id, status} of await response.json()) {
-                    const card = document.querySelector('[data-room-id="' + _id + '"]');
-                    if (!card) continue;
-                    const label = status ? 'Booked' : 'Available';
-                    card.classList.toggle('booked', status);
-                    card.classList.toggle('available', !status);
-                    card.querySelector('i').className = status ? 'fas fa-key' : 'fas fa-door-open';
-                    card.querySelector('.status').textContent = label;
-                    if (String(room_id) === String(_id)) document.getElementById('modalRoomStatus').textContent = label;
-                }
-            } catch (error) { console.warn('Could not refresh room availability', error); }
-        }
-        setInterval(refreshOccupancy, 15000);
-        document.addEventListener('visibilitychange', refreshOccupancy);
-      
-        
         // Function to open the modal when a room is clicked
         function openModal(roomNumber, roomName, roomStatus, roomId) {
             const modal = document.getElementById('roomModal');
             room_id = roomId;
+            modal.dataset.roomId = roomId;
             room_name = roomName;
             room_number = roomNumber;
         
@@ -493,7 +372,7 @@ button:hover {
     let pricingReady = false, priceRequest = 0;
 
     // Display initial price
-    document.querySelector('#price').innerText = `₦${price.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.querySelector('#price').innerText = 'Checking rate…';
 
     // Helper to format date as 'YYYY-MM-DD'
     const formatDate = (date) => {
@@ -585,6 +464,7 @@ button:hover {
             if (revision !== priceRequest) return;
             pricingReady = false;
             document.getElementById('bookingPriceSummary').textContent = 'Unable to load room pricing. Change the date to retry.';
+            document.querySelector('#price').innerText = 'Rate unavailable';
             console.error('Room pricing unavailable:', error);
         }
     }

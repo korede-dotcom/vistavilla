@@ -126,7 +126,6 @@
 
     .table tbody tr:hover {
       background-color: #f8f9fa;
-      transform: scale(1.01);
     }
 
     .badge {
@@ -208,7 +207,9 @@
 <script defer src="/js/app-tools.js?v=2"></script>
 <script src="/js/portal-response.js?v=2"></script>
 <link rel="stylesheet" href="/css/portal-shell.css?v=1">
-<script defer src="/js/portal-shell.js?v=1"></script>
+<script defer src="/js/portal-shell.js?v=2"></script>
+<link rel="stylesheet" href="/css/portal-pages.css?v=1">
+<script defer src="/js/portal-pages.js?v=1"></script>
 </head>
 <body>
 	<div class="main-wrapper">
@@ -223,11 +224,11 @@
 <button type="button" class="app-tools-launcher" aria-label="Open app options" aria-expanded="false" aria-controls="app-tools-panel"><i class="fas fa-sliders-h"></i></button>
 </div>
 <% if (['hotelmanager','ceo'].includes(roleName)) { %>
-<button type="button" id="vv-bell" aria-label="Reception activity" aria-expanded="false" aria-controls="vv-inbox">
+<button type="button" id="vv-bell" aria-label="Activity alerts" aria-expanded="false" aria-controls="vv-inbox">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8ZM10 20a2.4 2.4 0 0 0 4 0"/></svg>
 <span id="vv-count" hidden></span></button>
-<section class="vv-pop" id="vv-inbox" aria-label="Reception activity" hidden>
-<div class="vv-row"><strong>Reception activity</strong><button type="button" id="vv-read" disabled>Mark all read</button></div>
+<section class="vv-pop" id="vv-inbox" aria-label="Activity alerts" hidden>
+<div class="vv-row"><strong>Activity alerts</strong><button type="button" id="vv-read" disabled>Mark all read</button></div>
 <div id="vv-events">Loading activity…</div>
 <a class="vv-all" href="/portal/activity-logs">View activity logs &amp; alert settings →</a>
 </section>

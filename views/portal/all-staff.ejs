@@ -2,42 +2,20 @@
 <%- include('partial/sidebar', { name: name}) %>
 		<div class="page-wrapper">
 			<div class="content container-fluid">
-				<div class="page-header">
-					<div class="row align-items-center">
-						<div class="col">
-							<div class="mt-5">
-								<h4 class="card-title float-left mt-2">All Staff</h4> <a href="/portal/add-staff" class="btn btn-primary float-right veiwbutton">Add Staff</a> </div>
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-lg-12">
-						<form>
-							<div class="row formtype">
-								
-								
-							</div>
-						</form>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-sm-12">
-						<div class="card card-table">
-							<div class="card-body booking_card">
-								<div class="table-responsive">
-									<!-- Search input -->
-<div class="mb-3" style="float: right;">
-    <input  type="text" id="searchInput" class="form-control" placeholder="Search..." onkeyup="searchTable()">
+				<div class="vv-heading">
+  <div><div class="vv-kicker">Team</div><h1>Staff directory</h1></div>
+  <a href="/portal/add-staff" class="btn btn-primary">+ Add staff</a>
 </div>
-
+<div class="row"><div class="col-sm-12"><div class="card vv-directory"><div class="card-body booking_card">
+<div class="table-responsive">
 <!-- Table -->
-<table class="datatable table table-stripped table table-hover table-center mb-0" id="staffTable">
+<table class="vv-stack table table-stripped table table-hover table-center mb-0" id="staffTable">
     <thead>
         <tr>
             <th>Name</th>
             <th>Staff ID</th>
             <th>Email</th>
-            <th>Ph.Number</th>
+            <th>Phone</th>
             <th>Join Date</th>
             <th>Role</th>
             <th>Status</th>
@@ -52,7 +30,7 @@
 			<tr>
 				<td>
 					<h2 class="table-avatar">
-						<a href="/portal/profile?id=<%= element.user_id %>" class="avatar avatar-sm mr-2"></a>
+						<a href="/portal/profile?id=<%= element.user_id %>" class="vv-profile-icon mr-2"><%= element.user.name.slice(0,1).toUpperCase() %></a>
 						<a href="/portal/profile?id=<%= element.user_id %>"><%= element.user.name %></a>
 					</h2>
 				</td>
@@ -130,30 +108,8 @@
 	<script src="/portal/assets/plugins/datatables/datatables.min.js"></script>
 	<script src="/portal/assets/js/script.js"></script>
 	<script>
-		function searchTable() {
-		  // Get the input value
-		  const input = document.getElementById('searchInput').value.toLowerCase();
-		  const table = document.getElementById('staffTable');
-		  const rows = table.getElementsByTagName('tr');
-	  
-		  // Loop through all table rows
-		  for (let i = 1; i < rows.length; i++) { // Start from 1 to skip the header row
-			const cells = rows[i].getElementsByTagName('td');
-			let match = false;
-	  
-			// Loop through all cells in the row
-			for (let j = 0; j < cells.length; j++) {
-			  if (cells[j].innerText.toLowerCase().indexOf(input) > -1) {
-				match = true;
-				break;
-			  }
-			}
-	  
-			// Show or hide the row based on the search input
-			rows[i].style.display = match ? '' : 'none';
-		  }
-		}
-	  </script>
+		$('#staffTable').DataTable({language:{search:'Find staff',searchPlaceholder:'Name, role or email'}});
+</script>
 	  
 </body>
 

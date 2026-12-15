@@ -21,7 +21,7 @@ async function pickUpStays(now) {
    if (!room) return;
    if (!room.status) await room.update({status:true}, {transaction});
    if (booking.checked_in) return;
-   await booking.update({checked_in:true, checked_in_by:'System'}, {transaction});
+   await booking.update({checked_in:true, checked_in_by:'System'}, {transaction,automaticStay:'check-in'});
    await Log.create({actor_name:'System', action:'update', resource:'hotelbooking',
     record_id:booking.reference_id, description:'Automatically checked in booking '+booking.reference_id+' for Room '+room.room_number,
     outcome:'success', fields:['checked_in','checked_in_by']}, {transaction});
@@ -41,7 +41,7 @@ module.exports=async function releaseRooms(now=new Date()){
    const booking=await Booking.findOne({where:{id:candidate.id},...options});
    if(!booking||booking.checked_out||!stay.statuses.includes(booking.status)||stay.checkoutAt(booking.end)>now)return;
    const room=await Rooms.findOne({where:booking.room_id?{_id:booking.room_id}:{room_number:booking.room_number},...options});
-   await booking.update({checked_out:true},{transaction});
+   await booking.update({checked_out:true},{transaction,automaticStay:'checkout'});
    let occupied=true;
    if(room){
     const active=await Booking.findOne({where:{[Op.and]:[currentWhere(now)],

@@ -92,9 +92,9 @@
       through = items[0]?.id;
       count.hidden = !unread;
       count.textContent = unread>99 ? '99+' : unread;
-      bell.setAttribute('aria-label','Reception activity, ' + unread + ' unread');
+      bell.setAttribute('aria-label','Activity alerts, ' + unread + ' unread');
       read.disabled = !through || !unread;
-      events.textContent = items.length ? '' : 'No reception activity yet.';
+      events.textContent = items.length ? '' : 'No activity alerts yet.';
       for (const item of items) {
         const row = document.createElement('article');
         if (!item.read) row.className = 'unread';

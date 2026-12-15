@@ -7,7 +7,7 @@
 }
 
 .switch-input {
-  display: none;
+  position:absolute;opacity:0;
 }
 
 .switch-label {
@@ -35,7 +35,7 @@
 }
 
 .switch-input:checked + .switch-label {
-  background-color: #6b6b6b;
+  background-color: #087563;
 }
 
 .switch-input:checked + .switch-label .switch-button {
@@ -46,57 +46,20 @@
 
 <div class="page-wrapper">
 <div class="content container-fluid">
-<div class="page-header">
-<div class="row align-items-center">
-<div class="col">
-<div class="mt-5">
-<h4 class="card-title float-left mt-2">Payment Modes</h4>
-<!-- <a href="add-pricing.html" class="btn btn-primary float-right veiwbutton">Add
-Pricing</a> -->
-</div>
-</div>
-</div>
-</div>
-<div class="row">
-<div class="col-sm-12">
-<section class="pricing py-5">
-<div class="container">
-<div class="row  mt-5">
-    <% paymentmode.forEach(element => { %> 
-        <div class="col-lg-4">
-            <div class="card mb-5 mb-lg-0">
-                <div class="card-body">
-                    <h5 class="card-title text-muted text-uppercase text-center"><%= element.mode %></h5>
-                    <hr>
-                    <div class="switch-container">
-                        <input 
-                            type="checkbox" 
-                            id="toggle-switch-<%= element._id %>" 
-                            class="switch-input" 
-                            <%= element.status ? 'checked' : '' %> 
-                            onchange="togglePaymentMode('<%= element._id %>', this.checked)">
-                        <label for="toggle-switch-<%= element._id %>" class="switch-label">
-                            <span class="switch-button"></span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-    <% }) %>
-    
-    
-
-</div>
-</div>
-</section>
-</div>
-</div>
-</div>
-</div>
-
-</div>
-
-
+<div class="vv-heading"><div><div class="vv-kicker">Settings</div><h1>Payment methods</h1></div></div>
+<section class="vv-panel vv-methods">
+  <% paymentmode.forEach(element=>{ %>
+    <div class="vv-heading">
+      <strong><%= element.mode.replace(/-/g,' ') %></strong>
+      <div class="switch-container">
+        <input type="checkbox" class="switch-input" role="switch" aria-label="<%= element.mode %>"
+          id="toggle-switch-<%= element._id %>" <%= element.status ? 'checked':'' %>
+          data-mode-id="<%= element._id %>">
+        <label class="switch-label" for="toggle-switch-<%= element._id %>"><span class="switch-button"></span></label>
+      </div>
+    </div>
+  <% }) %>
+<p role="status" id="payment-feedback"></p></section></div></div></div>
 <script src="/portal/assets/js/jquery-3.5.1.min.js"></script>
 
 <script src="/portal/assets/js/popper.min.js"></script>
@@ -105,19 +68,25 @@ Pricing</a> -->
 <script src="/portal/assets/plugins/slimscroll/jquery.slimscroll.min.js"></script>
 <script src="/portal/assets/plugins/raphael/raphael.min.js"></script>
 <script>
-    function togglePaymentMode(id, status) {
-    fetch(`/portal/payment-mode?id=${id}&status=${status}`)
-    .then(response => window.portalResponseJSON(response))
-    .then(data => {
-        if (data.success) {
-            console.log('Status updated successfully.');
-        } else {
-            console.error('Failed to update status.');
-        }
-    })
-    .catch(error => console.error('Error:', error));
-}
-
+    const feedback = document.getElementById('payment-feedback');
+    document.querySelectorAll('[data-mode-id]').forEach(control => {
+      control.addEventListener('change', async () => {
+        control.disabled = true;
+        feedback.textContent = 'Saving…';
+        try {
+          const query = new URLSearchParams({id:control.dataset.modeId,status:String(control.checked)});
+          const response = await fetch('/portal/payment-mode?'+query,{cache:'no-store'});
+          if (!response.ok || response.redirected) throw Error();
+          const page = new DOMParser().parseFromString(await response.text(),'text/html');
+          const saved = page.getElementById(control.id);
+          if (!saved || saved.checked !== control.checked) throw Error();
+          feedback.textContent = 'Payment method updated.';
+        } catch {
+          control.checked = !control.checked;
+          feedback.textContent = 'Unable to confirm the change. Reload to check the current setting.';
+        } finally { control.disabled = false; }
+      });
+    });
 </script>
 
 <script src="/portal/assets/js/script.js"></script>

@@ -48,7 +48,7 @@ test('one notification for committed receptionist booking and its payment, no gu
     const response=new EventEmitter();response.statusCode=200;
     audit.middleware(req,response,async()=>{
       for (const name of ['partpayment','hotelbooking']) {
-        await hooks.afterCreate({constructor:{name},changed:()=>[],get:()=>({guest_name:'Private'})},
+        await hooks.afterCreate({constructor:{name},changed:()=>[],get:()=>({guest_name:'Private',status:'success',booked_from:'reception'})},
           {transaction:{afterCommit:fn=>commits.push(fn)}});
       }
       assert.equal(req.receptionChanges,undefined);
@@ -61,7 +61,7 @@ test('one notification for committed receptionist booking and its payment, no gu
   assert.equal(messages.length,1);
   assert.equal(messages[0].body,'Ada created a booking.');
   assert.equal(push.activity({...req,method:'GET',receptionChanges:[]},false),undefined);
-  assert.equal(push.activity({...req,user:{roleName:'ceo'}},false),undefined);
+  assert.equal(push.activity({...req,user:{roleName:'ceo',name:'Director'}},false).title,'New booking');
 });
 test('notification tap opens only the portal activity log',async()=>{
   const handlers={};let target,shown;

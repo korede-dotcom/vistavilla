@@ -3,13 +3,11 @@
 
 
 <div class="page-wrapper">
-<div class="content mt-5">
-<div class="row">
-<div class="col-sm-5 col-4">
-<h4 class="page-title">Booking Details</h4>
-</div>
-<div class="col-sm-7 col-8 text-right m-b-30">
-<div class="btn-group btn-group-sm flex-wrap">
+<div class="content container-fluid">
+<div class="vv-heading"><div><a href="/portal/all-booking" class="vv-kicker">← All bookings</a>
+<h1><%= bookings.guest_name %></h1>
+<p>Room <%= bookings.room_number %> · <%= bookings.reference_id %></p></div>
+<div class="vv-actions">
 <% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName) && !Number(bookings.caution_fee_amount)) { %><a class="btn btn-secondary" href="/portal/caution-fees?reference=<%= encodeURIComponent(bookings.reference_id) %>">Record Caution Fee</a><% } %>
 <% if (!bookings.checked_out && ['success','confirmed','part-payment','completed'].includes(bookings.status)) { %>
 <% if (['ceo','hotelmanager','hotel receptionist'].includes(roleName)) { %>
@@ -26,13 +24,7 @@
 	<i class="fas fa-exchange-alt"></i> Transfer Room
 </button>
 <% if(['ceo','hotelmanager','hotel receptionist'].includes(roleName) && bookings.checked_in && !bookings.checked_out){ %><button type="button" class="btn btn-secondary" id="openRoomExchange" data-reference="<%= bookings.reference_id %>" data-room="<%= bookings.room_id %>">Exchange Rooms</button><% } %>
-<!-- <button class="btn btn-primary">CSV</button>
-<button class="btn btn-primary">PDF</button>
-<button class="btn btn-primary"><i class="fas fa-print fa-lg"></i> Print</button> -->
-</div>
-</div>
-</div>
-
+</div></div>
 <% const guestCredit = Math.max(0, Number(bookings.amount_paid || 0) - Number(bookings.amount)); %>
 <% if (guestCredit > 0) { %><div class="alert alert-info">Guest credit owed: <strong>₦<%= (guestCredit/100).toLocaleString('en-NG') %></strong>. Preserved from the room downgrade; available against later charges. No refund has been sent automatically.</div><% } %>
 <% if (Number(bookings.discount_total || 0) > 0 || Number(bookings.discount_per_night || 0) > 0) { %>

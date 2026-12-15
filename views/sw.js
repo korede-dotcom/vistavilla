@@ -35,7 +35,7 @@ self.addEventListener('push', event => {
   if (Number.isSafeInteger(message.unread) && self.navigator?.setAppBadge) {
     event.waitUntil(self.navigator.setAppBadge(message.unread).catch(() => {}));
   }
-  event.waitUntil(self.registration.showNotification(message.title || 'Reception activity', {
+  event.waitUntil(self.registration.showNotification(message.title || 'Activity alerts', {
     body: message.body || 'Open Activity Logs for details.',
     icon: '/images/vistavilla-app-192.png',
     tag: message.tag

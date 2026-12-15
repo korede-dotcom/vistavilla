@@ -1,0 +1,25 @@
+body {
+  margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+  padding:32px 16px 80px; font:15px/1.5 system-ui,sans-serif;
+  background:radial-gradient(ellipse at top left,#22645e,transparent 60%),#122e38;
+}
+.vv-access { width:min(100%,420px); min-width:0 }
+.vv-access-brand { display:flex; align-items:center; justify-content:center; gap:10px; color:white; font:bold 29px Georgia,serif; margin-bottom:22px }
+.vv-access-brand img { width:60px; height:60px; object-fit:contain }
+.vv-access section { background:white; padding:clamp(24px,5vw,40px); border-radius:24px; color:#183441; box-shadow:0 18px 50px #04192130 }
+.vv-access h1 { font-size:30px; font-weight:700; letter-spacing:-.04em; margin:4px 0 22px }
+.vv-access small,.vv-access a { color:#087563; font-weight:650; font-size:14px }
+.vv-access label { font-size:14px; font-weight:550 }
+.vv-access .input-wrapper { position:relative }
+.vv-access .input-icon { position:absolute; left:15px; top:17px; color:#71848d }
+.vv-access .form-control { padding:12px 14px 12px 42px; height:50px; border:1px solid #dce6e8; border-radius:12px; font-size:16px }
+.vv-access .form-control:focus { border-color:#128c75; box-shadow:0 0 0 3px #128c751e }
+.vv-access button { color:#fff; background:transparent; padding:12px; font-weight:600; border:none; border-radius:12px }
+.vv-access form button { background:#077764; width:100%; margin-top:8px }
+.vv-access form button:hover { background:#085c50 }
+.vv-access form button:disabled { opacity:.65 }
+.vv-install { display:flex; align-items:center; justify-content:center; margin-top:18px }
+.vv-install img { border-radius:12px }
+.vv-install i { margin-left:8px }
+html[data-theme=dark] .vv-access section { background:#182b34; color:#f6fcff }
+html[data-theme=dark] .vv-access :is(a,small) { color:#9be6d5!important }
