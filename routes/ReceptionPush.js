@@ -15,10 +15,28 @@ router.use(require('../middleware/checkAuthCookie'), (req,res,next) => {
 router.get('/', handle(async (req,res) => {
   res.json({publicKey:(await push.credentials()).publicKey});
 }));
+function bookingIds(logs) {
+  return [...new Set(logs.filter(log=>log.resource==='hotelbooking')
+    .map(log=>Number(log.record_id)).filter(n=>Number.isSafeInteger(n) && n>0))];
+}
 router.get('/inbox', handle(async (req,res) => {
   const where = {userId:req.user._id};
-  const items = await ReceptionAlert.findAll({where, order:[['id','DESC']], limit:30,
-    attributes:['id','title','body','createdAt','read']});
+  const alerts = await ReceptionAlert.findAll({where, order:[['id','DESC']], limit:30,
+    raw:true,attributes:['id','title','body','createdAt','read','eventId']});
+  // Resolve the entire inbox in two queries. Keep guest information off the lock screen.
+  const events = alerts.map(a=>a.eventId).filter(Boolean);
+  const logs = events.length ? await require('../models/ActivityLog').findAll({
+    where:{request_id:events,resource:'hotelbooking'},attributes:['request_id','record_id','resource'],raw:true
+  }) : [];
+  const ids = bookingIds(logs);
+  const stays = ids.length ? await require('../models/HotelBooking').findAll({
+    where:{id:ids},attributes:['id','reference_id','guest_name','room_number','room_name','start','end','amount'],raw:true
+  }) : [];
+  const items = alerts.map(({eventId,...item})=>{
+    if (!eventId) return item;
+    const related = bookingIds(logs.filter(log=>log.request_id===eventId));
+    return {...item,stays:stays.filter(stay=>related.includes(stay.id))};
+  });
   const unread = await ReceptionAlert.count({where:{...where,read:false}});
   res.json({items,unread});
 }));
@@ -34,8 +52,7 @@ router.get('/open/:id', handle(async (req,res) => {
     where:{request_id:alert.eventId,resource:{[Op.ne]:'HTTP'}},
     order:[['id','ASC']]
   }) : [];
-  const ids = [...new Set(logs.filter(log=>log.resource==='hotelbooking')
-    .map(log=>Number(log.record_id)).filter(n=>Number.isSafeInteger(n) && n>0))];
+  const ids = bookingIds(logs);
   const bookings = ids.length ? await require('../models/HotelBooking').findAll({
     where:{id:ids},attributes:['reference_id','room_number']
   }) : [];

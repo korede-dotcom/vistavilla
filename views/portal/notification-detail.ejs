@@ -7,7 +7,7 @@
   </div></div>
   <section class="card"><div class="card-body" style="overflow-wrap:anywhere">
     <time class="text-muted"><%= new Date(alert.createdAt).toLocaleString('en-GB',{timeZone:'Africa/Lagos'}) %> WAT</time>
-    <p class="mt-2"><%= alert.body %></p>
+    <p class="mt-2" style="white-space:pre-line"><%= alert.body %></p>
     <% for (const booking of bookings) { if (booking.reference_id) { %>
       <a class="btn btn-primary mb-2" href="<%= bookingUrl(booking) %>">Room <%= booking.room_number %> · <%= booking.reference_id %></a>
     <% } } %>

@@ -102,7 +102,29 @@
         title.textContent = item.title;
         time.dateTime = item.createdAt;
         time.textContent = format.format(new Date(item.createdAt));
-        row.append(title,item.body,time);
+        const summary = document.createElement('span');
+        summary.style.whiteSpace = 'pre-line';
+        summary.textContent = item.body;
+        row.append(title,summary);
+        for (const stay of item.stays || []) {
+          const preview = document.createElement('span');
+          preview.className = 'vv-stay-preview';
+          const guest = document.createElement('b');
+          if (item.body.includes('\n') && item.stays.length===1) {
+            preview.textContent = [stay.guest_name,stay.reference_id,'View booking ↗'].filter(Boolean).join(' · ');
+            row.append(preview);
+            continue;
+          }
+          guest.textContent = [stay.guest_name,'Room ' + stay.room_number,stay.room_name].filter(Boolean).join(' · ');
+          const date = value => new Date(value).toLocaleDateString('en-GB',{
+            day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'
+          });
+          const amount = (stay.amount/100).toLocaleString('en-NG',{style:'currency',currency:'NGN',minimumFractionDigits:0});
+          preview.append(guest,date(stay.start)+' – '+date(stay.end),document.createElement('br'),
+            amount+' · '+stay.reference_id+' ↗');
+          row.append(preview);
+        }
+        row.append(time);
         const link = document.createElement('a');
         link.href = '/portal/reception-push/open/' + item.id;
         link.append(row);

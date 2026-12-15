@@ -93,3 +93,69 @@ test('automatic handovers notify separately after commit, excluding guest inform
   assert.deepEqual(alerts.map(m=>m.title),['Automatic checkout','Automatic check-in']);
   assert.ok(alerts.every(m=>m.body.includes('04')&&!m.body.includes('Private')));
 });
+
+const stay={id:7,room_number:'09',room_name:'Istanbul',guest_name:'Private',amount:34000000,night:2,
+  start:new Date('2026-12-14T23:00:00Z'),end:new Date('2026-12-17T11:00:00Z'),status:'success'};
+async function bulk(resource,row,attributes) {
+  const options={model:{name:resource,rawAttributes:row,findAll:async()=>[row]},attributes};
+  await hooks.beforeBulkUpdate(options);
+  await hooks.afterBulkUpdate(options);
+}
+test('new and online bookings include room, naira total, nights and Lagos dates without guest data',async()=>{
+  const [created]=await request(()=>hooks.afterCreate(instance('hotelbooking',stay),{}));
+  const [online]=await request(()=>bulk('hotelbooking',{...stay,status:'pending',booked_from:'web-online'},
+    {status:'success'}),null,'/payments/paystack/webhook');
+  for (const alert of [created,online]) {
+    assert.match(alert.body,/Room 09 · Istanbul · Total ₦340,000 · 2 nights · 15 Dec 2026 – 17 Dec 2026/);
+    assert.doesNotMatch(alert.body,/Private/);
+  }
+});
+test('extension, fee and check-in change preserve the right dates and separate charges',async()=>{
+  const [extended]=await request(async()=>{
+    await hooks.afterCreate(instance('stay_extension',{added_nights:1,additional_amount:17000000}),{});
+    await bulk('hotelbooking',stay,{end:new Date('2026-12-18'),amount:51000000,night:3});
+  });
+  assert.match(extended.body,/\+1 night · ₦170,000/);
+  assert.match(extended.body,/Total ₦510,000 · 3 nights · 15 Dec 2026 – 18 Dec 2026/);
+  const [held]=await request(()=>bulk('hotelbooking',{...stay,caution_fee_amount:5000000},{caution_fee_status:'hold'}));
+  assert.match(held.body,/held a caution fee.*Caution fee ₦50,000.*Room 09.*₦340,000/s);
+  const [moved]=await request(async()=>{
+    await hooks.afterUpdate(instance('hotelbooking',{...stay,start:new Date('2026-12-21'),end:new Date('2026-12-23')}),{postponedFrom:stay});
+    await hooks.afterCreate(instance('booking_revision',{}),{});
+  });
+  assert.equal(moved.title,'Check-in changed');
+  assert.match(moved.body,/Previous dates 15 Dec 2026 – 17 Dec 2026.*21 Dec 2026 – 23 Dec 2026/s);
+});
+test('retention, release and damage use room records without inventing a booking',async()=>{
+  const room={room_number:'04',room_name:'Abuja'};
+  const retained={is_retained:true,retained_from:new Date('2026-12-15'),retained_to:new Date('2026-12-17')};
+  const [hold]=await request(()=>bulk('roomnumber',room,retained));
+  const [release]=await request(()=>bulk('roomnumber',{...room,...retained},{is_retained:false,retained_from:null,retained_to:null}));
+  assert.deepEqual([hold.title,release.title],['Room retained','Room released']);
+  for (const alert of [hold,release]) assert.match(alert.body,/Room 04 · Abuja · 2 nights · 15 Dec 2026 – 17 Dec 2026/);
+  const [damage]=await request(()=>hooks.afterCreate(instance('damage',{...room,action_type:'repair',amount:450000,damage_date:new Date('2026-12-15')}),{}));
+  assert.match(damage.body,/Room 04 · Abuja · repair · ₦4,500 · 15 Dec 2026/);
+});
+test('handover and room transfer include the stay, with no guest data on device',async()=>{
+  const [automatic]=await request(()=>hooks.afterUpdate(instance('hotelbooking',stay),{automaticStay:'checkout'}));
+  assert.match(automatic.body,/Room 09 · Istanbul · Total ₦340,000 · 2 nights · 15 Dec 2026 – 17 Dec 2026/);
+  const [transfer]=await request(async()=>{
+    await bulk('hotelbooking',stay,{room_number:'07',room_name:'Bari'});
+    await hooks.afterCreate(instance('roomtransfer',{old_room_number:'09',new_room_number:'07'}),{});
+  });
+  assert.match(transfer.body,/Room 09 → Room 07.*Bari.*₦340,000/s);
+  assert.doesNotMatch(transfer.body,/Private/);
+});
+test('bar and pricing use naira while expenses and fee settings use kobo',async()=>{
+  const create=(name,data)=>hooks.afterCreate(instance(name,data),{});
+  const [sale]=await request(async()=>{
+    await create('DrinkLog',{quantity:2,amount:3500});
+    await create('DrinkLog',{quantity:1,amount:1200});
+  });
+  assert.match(sale.body,/3 sold · ₦4,700/);
+  const [price]=await request(()=>create('pricingconfig',{special_price:'170000.00',category_name:'Deluxe',
+    start_date:new Date('2026-12-15'),end_date:new Date('2027-01-01')}));
+  assert.match(price.body,/Deluxe · ₦170,000\/night · 15 Dec 2026 – 1 Jan 2027/);
+  assert.match((await request(()=>create('expense',{amount:800000})))[0].body,/₦8,000/);
+  assert.match((await request(()=>create('hotel_setting',{caution_fee_default:3000000})))[0].body,/₦30,000/);
+});

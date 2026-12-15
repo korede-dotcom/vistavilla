@@ -85,3 +85,5 @@ html[data-theme=dark] {
 @media(max-width:365px) { .vv-brand img { display:none } }
 @media(prefers-reduced-motion:reduce) { #vv-nav { animation:none!important } }
 @media print { #vv-top,#vv-nav,#vv-shade { display:none!important } #vv-top ~ .page-wrapper { margin:0;padding:0 } }
+#vv-events .vv-stay-preview { display:block; margin:7px 0; border-left:3px solid #c49e60; background:var(--vv-hover); padding:8px 10px; border-radius:0 9px 9px 0; font-size:13px; line-height:1.6 }
+#vv-events .vv-stay-preview b { display:block; font-size:14px }

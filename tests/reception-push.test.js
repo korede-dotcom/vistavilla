@@ -200,3 +200,23 @@ test('opening alerts scopes reads to the recipient and resolves only the matchin
   assert.deepEqual(await open(8),[]);
   assert.deepEqual(reads,[5,6,8].map(id=>({id,userId:4})));
 });
+test('bell previews match only the bookings for each event and omit internal event IDs',async()=>{
+  const {ReceptionAlert}=require('../models/ReceptionPush');
+  const router=require('../routes/ReceptionPush');
+  ReceptionAlert.findAll=async()=>[{id:3,eventId:'a'},{id:2,eventId:'b'},{id:1,eventId:'c'}];
+  ReceptionAlert.count=async()=>3;
+  require('../models/ActivityLog').findAll=async({where})=>{
+    assert.deepEqual(where,{request_id:['a','b','c'],resource:'hotelbooking'});
+    return ['b','a','a'].map(request_id=>({request_id,resource:'hotelbooking',record_id:request_id==='b'?'42':'12'}));
+  };
+  const stays=[{id:12,guest_name:'Ada'},{id:42,guest_name:'Sam'}];
+  stub('../models/HotelBooking',{findAll:async({where,attributes})=>{
+    assert.deepEqual(where.id,[42,12]);
+    assert.ok(!attributes.includes('guest_phone'));
+    return stays;
+  }});
+  const result=await new Promise((resolve,reject)=>router.handle({
+    method:'GET',url:'/inbox',user:{_id:4,roleName:'ceo'}
+  },{set(){},json:resolve},reject));
+  assert.deepEqual(result.items,[{id:3,stays:[stays[0]]},{id:2,stays:[stays[1]]},{id:1,stays:[]}]);
+});

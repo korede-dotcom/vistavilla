@@ -28,6 +28,7 @@ function notificationEvent(req, failed) {
       : message('Room transfer','transferred a booking');
   }
   if (has('stay_extension','create')) return message('Stay extended','extended a stay');
+  if (changes.some(c=>c.resource==='hotelbooking' && c.postponed)) return message('Check-in changed','changed the check-in date');
   if (has('booking_revision','create')) return message('Booking edited','edited a booking');
   const fee = changes.find(c=>c.resource==='hotelbooking' && c.action==='update' &&
     c.fields?.some(field=>field.startsWith('caution_fee_')));
@@ -47,6 +48,8 @@ function notificationEvent(req, failed) {
     if (change.resource==='damage') return message('Damages',verb+' a damage report');
     if (change.resource==='pricingconfig') return message('Price settings',verb+' a pricing rule');
   }
+  const retention=changes.find(c=>c.resource==='roomnumber' && c.action==='update' && c.fields.includes('is_retained'));
+  if (retention) return retention.detail?.is_retained ? message('Room retained','retained a room') : message('Room released','released a retained room');
   if (has('roomcategory','update')) return message('Room category','edited a room category');
   if (changes.some(c=>c.resource==='images' && c.imageType==='hotelroom')) {
     return message('Room photos','updated room photos');
@@ -56,4 +59,11 @@ function notificationEvent(req, failed) {
     return message('Room edited','updated a room');
   }
 }
-module.exports = notificationEvent;
+const {details}=require('./alertDetails');
+module.exports = (req,failed)=>{
+  const event=notificationEvent(req,failed);
+  if (!event) return;
+  const summary=details(req.receptionChanges);
+  if (summary) event.body+='\n'+summary;
+  return event;
+};
