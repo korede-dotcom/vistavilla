@@ -1,0 +1,103 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {EventEmitter} = require('events');
+const {randomBytes,createECDH} = require('crypto');
+const webpush = require('web-push');
+const fs = require('fs'), vm = require('vm');
+function stub(name,exports) {
+  const filename=require.resolve(name);
+  require.cache[filename]={id:filename,filename,loaded:true,exports};
+}
+const removed=[];
+const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/example',
+  keys:{auth:randomBytes(16).toString('base64url'),p256dh:createECDH('prime256v1').generateKeys().toString('base64url')}};
+stub('../models/ReceptionPush',{
+  PushKey:{findOrCreate:async ({defaults})=>[defaults]},
+  PushDevice:{findAll:async()=>[1,4,7,8,9].map(id=>({id,userId:id,subscription:{...subscription,endpoint:subscription.endpoint+id}})),
+    destroy:async({where})=>removed.push(where.id)}
+});
+stub('../models/User',{findAll:async()=>[1,4,7,8,9].map(id=>({_id:id,role_id:id>=8?1:id,status:id!==8}))});
+stub('../models/ActivityLog',{create:async()=>{}});
+const push=require('../services/receptionPush');
+test('accepts valid browser keys and rejects untrusted destinations',()=>{
+  assert.deepEqual(push.subscription(subscription),subscription);
+  assert.equal(push.subscription({...subscription,endpoint:'https://example.com'}),null);
+  assert.equal(push.subscription({...subscription,keys:{}}),null);
+});
+test('sends encrypted requests only to active managers and CEO, removes invalid or expired devices',async t=>{
+  const sent=[];
+  t.mock.method(webpush,'sendNotification',async (sub,payload,options)=>{
+    const request=webpush.generateRequestDetails(sub,payload,options);
+    assert.ok(request.headers.Authorization);
+    sent.push(sub.endpoint.slice(-1));
+    if(sub.endpoint.endsWith('9'))throw {statusCode:410};
+  });
+  await push.deliver({title:'New booking'});
+  assert.deepEqual(sent.sort(),['1','4','9']);
+  assert.deepEqual(removed.sort(),[7,8,9]);
+});
+test('one notification for committed receptionist booking and its payment, no guest data or polling alerts',async()=>{
+  const audit=require('../middleware/activityAudit'),hooks={},messages=[],commits=[];
+  audit.install({addHook:(key,fn)=>hooks[key]=fn},{...push,deliver:async msg=>messages.push(msg)});
+  const req={method:'POST',originalUrl:'/paystack/initialize/reception',user:{roleName:'hotel receptionist',name:'Ada'}};
+  const completed=new Promise(resolve=>{
+    const response=new EventEmitter();response.statusCode=200;
+    audit.middleware(req,response,async()=>{
+      for (const name of ['partpayment','hotelbooking']) {
+        await hooks.afterCreate({constructor:{name},changed:()=>[],get:()=>({guest_name:'Private'})},
+          {transaction:{afterCommit:fn=>commits.push(fn)}});
+      }
+      assert.equal(req.receptionChanges,undefined);
+      commits.forEach(fn=>fn());
+      response.emit('finish');
+      setImmediate(resolve);
+    });
+  });
+  await completed;
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].body,'Ada created a booking.');
+  assert.equal(push.activity({...req,method:'GET',receptionChanges:[]},false),undefined);
+  assert.equal(push.activity({...req,user:{roleName:'ceo'}},false),undefined);
+});
+test('notification tap opens only the portal activity log',async()=>{
+  const handlers={};let target,shown;
+  vm.runInNewContext(fs.readFileSync('views/sw.js','utf8'),{self:{
+    addEventListener:(key,fn)=>handlers[key]=fn,
+    registration:{showNotification:title=>shown=title},clients:{openWindow:path=>target=path}
+  }});
+  handlers.push({data:{json:()=>({title:'New booking'})},waitUntil(){}});
+  handlers.notificationclick({notification:{close(){}},waitUntil(){}});
+  assert.equal(shown,'New booking');
+  assert.equal(target,'/portal/activity-logs');
+});
+test('alerts require opt-in, support denial, and can be disabled on this device',async()=>{
+  const button={}, feedback={}, calls=[];
+  const key=webpush.generateVAPIDKeys().publicKey;
+  let permission='denied';
+  const registration={pushManager:{
+    getSubscription:async()=>null,
+    subscribe:async options=>{
+      assert.equal(options.applicationServerKey.length,65);
+      return {...subscription,unsubscribe:async()=>calls.push('unsubscribe')};
+    }
+  }};
+  await vm.runInNewContext(fs.readFileSync('views/js/reception-alerts.js','utf8'),{
+    document:{getElementById:id=>id==='reception-alerts'?button:feedback},
+    window:{isSecureContext:true,Notification:{},PushManager:{}},
+    navigator:{serviceWorker:{register:async()=>registration,ready:Promise.resolve(registration)}},
+    Notification:{requestPermission:async()=>permission},atob,
+    fetch:async url=>{
+      calls.push(url);
+      return {ok:true,json:async()=>({publicKey:key,enabled:url.endsWith('/enable')})};
+    }
+  });
+  assert.equal(button.textContent,'Enable alerts');
+  await button.onclick();
+  assert.match(feedback.textContent,/Allow notifications/);
+  permission='granted';
+  await button.onclick();
+  assert.equal(button.textContent,'Disable alerts');
+  await button.onclick();
+  assert.deepEqual(calls,['/portal/reception-push','/portal/reception-push/enable','/portal/reception-push/disable','unsubscribe']);
+});

@@ -38,6 +38,7 @@ const fs = require('fs');
 routes.use('/landing-settings', require('./Landing'));
 routes.use('/reception-notes', require('./ReceptionNotes'));
 routes.use('/caution-fees', require('./CautionFees'));
+routes.use('/reception-push', require('./ReceptionPush'));
 routes.use('/activity-logs', require('./ActivityLogs'));
 routes.use('/extend-stay', require('./StayExtension'));
 routes.use('/edit-booking', require('./EditBooking'));
@@ -650,6 +651,12 @@ routes.get('/bookings-csv', async (req, res) => {
           res.status(500).send('Error generating CSV');
       }
   });
+const {roomCards} = require('../services/currentStays');
+routes.get('/add-booking/occupancy/:category', checkAuthCookie, expressAsyncHandler(async (req,res) => {
+      const rooms = await roomCards(req.params.category);
+      res.set('Cache-Control','no-store').json(rooms.map(({_id,status}) => ({_id,status})));
+}));
+
 routes.get("/add-booking",checkAuthCookie,async (req, res) => {
 
       // Get active pricing configurations
@@ -662,8 +669,7 @@ routes.get("/add-booking",checkAuthCookie,async (req, res) => {
       });
 
       if(req.query.id && req.query.cat_id){
-            const bookings = await HotelBooking.findAll({order: [['id', 'DESC']]})
-            const categories = await RoomRepo.roomNumber(req.query.id)
+            const categories = await roomCards(req.query.id)
             const getModes = await PaymentMode.findAll({where:{status:true}})
 
             // Check if this category has special pricing

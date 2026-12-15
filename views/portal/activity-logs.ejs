@@ -1,6 +1,13 @@
 <%- include('partial/header',{title:'Activity Logs - Vistavilla Apartments',email,roleName}) %>
 <%- include('partial/sidebar',{name}) %>
 <div class="page-wrapper"><main class="content container-fluid"><div class="page-header"><h1 class="page-title">Activity Logs</h1><p>See what staff did, which customer or room was involved, and the outcome.</p></div>
+<section class="card mb-3"><div class="card-body">
+<h2 class="h5">Reception alerts</h2>
+<p>Get bookings, changes, failed requests and page visits from hotel receptionists on this device, even when the app is closed. Use a private device. Alerts stay on after logout.</p>
+<button type="button" class="btn btn-primary" id="reception-alerts" disabled>Enable alerts</button>
+<p class="mt-2 mb-0" role="status" id="reception-feedback">Checking notification support…</p>
+</div></section>
+<script defer src="/js/reception-alerts.js"></script>
 <form class="card mb-3" method="get"><div class="card-body"><div class="row">
 <div class="col-md-6 form-group"><label for="activity-search">Search activities</label><input class="form-control" id="activity-search" name="q" value="<%= filters.q %>" placeholder="Customer, room, booking reference or activity…"></div>
 <div class="col-md-3 form-group"><label for="activity-staff">Staff name</label><input class="form-control" id="activity-staff" name="actor" value="<%= filters.actor %>"></div>

@@ -5,7 +5,14 @@
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <style>
-  /* Modern Calendar Styling */
+  :root {
+    --stay-ended: #bf2535;
+    --stay-partial: #ffda35;
+    --stay-ongoing: #147744;
+    --stay-upcoming: #626b76;
+    --stay-retained: #7044a0;
+  }
+
   .calendar-container {
     background: #fff;
     border-radius: 12px;
@@ -152,7 +159,7 @@
   }
 
   .stat-card.partial {
-    border-left-color: #9e9e9e;
+    border-left-color: var(--stay-partial);
   }
 
   .stat-card.retained {
@@ -207,6 +214,43 @@
   .booking-detail-value {
     color: #6c757d;
   }
+
+  #calendar .fc-toolbar { flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #calendar .fc-button { padding: 8px 10px !important; }
+  #calendar .fc-button-active { background: #436377 !important; }
+  #calendar .fc-event { margin-inline: 1px; text-align: left; }
+  #calendar .fc-list-event-title { color: #213040; overflow-wrap: anywhere; }
+  #calendar .fc-list-table { table-layout: auto; }
+  #calendar .fc-list-event-time { white-space: normal; }
+  #calendar .fc-event-title { overflow: hidden; text-overflow: ellipsis; }
+  .booking-detail-value, #detailsModal h5 { overflow-wrap: anywhere; }
+
+  @media (max-width: 1199px) {
+    #calendar .fc-toolbar-chunk:nth-child(2) { order: -1; width: 100%; text-align: center; }
+    .calendar-container { padding: 12px; }
+  }
+  @media (max-width: 767px) {
+    .calendar-stats, .calendar-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-card, .calendar-legend { padding: 8px; }
+    .stat-value { font-size: 1.3rem; }
+    .stat-label, .legend-label { font-size: .75rem; overflow-wrap: anywhere; }
+    .legend-color { flex: 0 0 14px; height: 14px; }
+    .calendar-container { padding: 10px 4px; }
+    #calendar .fc-toolbar { flex-direction: column; }
+    #calendar .fc-toolbar-title { font-size: 1.15rem !important; }
+    #calendar .fc-button { padding: 9px 6px !important; font-size: .8rem; }
+    #calendar .fc-daygrid-day-number, #calendar .fc-col-header-cell-cushion { padding: 3px !important; }
+    #calendar .fc-daygrid { font-size: .75rem; }
+    #calendar .fc-daygrid-event { font-size: .7rem !important; padding: 3px 1px !important; }
+    #calendar .fc-list td { padding: 10px 4px; font-size: .82rem; }
+    #calendar .fc-list-event-time { max-width: 6rem; }
+    #calendar .fc-list-day-cushion { display: flex; flex-wrap: wrap; justify-content: space-between; }
+    #detailsModal .modal-footer { flex-wrap: wrap; gap: 6px; }
+  }
 </style>
 
 		<div class="page-wrapper">
@@ -233,7 +277,7 @@
 						<div class="stat-label">Confirmed Bookings</div>
 					</div>
 					<div class="stat-card partial">
-						<div class="stat-value" style="color: #FFA500;" id="partialCount">0</div>
+						<div class="stat-value" style="color: #805e00;" id="partialCount">0</div>
 						<div class="stat-label">Part Payments</div>
 					</div>
 					<div class="stat-card retained">
@@ -248,18 +292,26 @@
 
 				<!-- Legend -->
 				<div class="calendar-legend">
-					<div class="legend-item">
-						<div class="legend-color" style="background-color: #1c2830;"></div>
-						<span class="legend-label">Confirmed Booking</span>
-					</div>
-					<div class="legend-item">
-						<div class="legend-color" style="background-color: #FFA500;"></div>
-						<span class="legend-label">Part Payment</span>
-					</div>
-					<div class="legend-item">
-						<div class="legend-color" style="background-color: #808080;"></div>
-						<span class="legend-label">Retained Room</span>
-					</div>
+                    <div class="legend-item">
+                      <div class="legend-color" style="background-color: var(--stay-ongoing);"></div>
+                      <span class="legend-label">Ongoing</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color" style="background-color: var(--stay-upcoming);"></div>
+                      <span class="legend-label">Upcoming</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color" style="background-color: var(--stay-ended);"></div>
+                      <span class="legend-label">Ended</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color" style="background-color: var(--stay-partial);"></div>
+                      <span class="legend-label">Part Payment</span>
+                    </div>
+                    <div class="legend-item">
+                      <div class="legend-color" style="background-color: var(--stay-retained);"></div>
+                      <span class="legend-label">Retained Room</span>
+                    </div>
 					<div class="legend-item">
 						<div class="legend-color" style="background-color: #fff9e6; border: 2px solid #1c2830;"></div>
 						<span class="legend-label">Today</span>
@@ -389,68 +441,6 @@
 	<script src="/portal/assets/plugins/slimscroll/jquery.slimscroll.min.js"></script>
 	<script src="/portal/assets/plugins/raphael/raphael.min.js"></script>
 	<script src="/portal/assets/js/script.js"></script>
-    <!-- <script>
-        document.addEventListener('DOMContentLoaded', function() {
-  var calendarEl = document.getElementById('calendar');
-
-  // Bookings data (passed from server-side)
-  var bookings = JSON.parse('<%- bookings %>');
-  console.log("🚀 ~ document.addEventListener ~ bookings:", bookings);
-
-  // Format bookings for FullCalendar events
-  var events = bookings.map(booking => ({
-    title: booking.guest_name + ' - ' + booking.room_name + ' - ' + booking.night + ' - ' + booking.checked_in_by,
-    start: booking.start,
-    end: booking.end,
-    backgroundColor: '#1c2830', // Background color for events
-    borderColor: '#1c2830',     // Border color for events
-    textColor: '#fff',          // Optional: Text color for readability
-    description: `
-      Room: ${booking.room_name} (${booking.room_number})<br>
-      Guest: ${booking.guest_name}<br>
-      Amount: $${(booking.amount / 100).toFixed(2)}<br>
-      Nights: ${booking.night}
-    `
-  }));
-
-  // Initialize FullCalendar
-  var calendar = new FullCalendar.Calendar(calendarEl, {
-    initialView: 'dayGridMonth',
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay'
-    },
-    events: events,
-    eventDidMount: function(info) {
-      var tooltip = document.createElement('div');
-      tooltip.innerHTML = info.event.extendedProps.description;
-      tooltip.style.position = 'absolute';
-      tooltip.style.padding = '5px';
-      tooltip.style.background = '#fff';
-      tooltip.style.border = '1px solid #ddd';
-      tooltip.style.borderRadius = '5px';
-      tooltip.style.display = 'none';
-      tooltip.style.boxShadow = '0 4px 10px rgba(0, 0, 0, 0.1)';
-      tooltip.className = 'tooltip';
-      document.body.appendChild(tooltip);
-
-      info.el.addEventListener('mouseenter', function() {
-        tooltip.style.display = 'block';
-        tooltip.style.left = (info.el.getBoundingClientRect().left + window.scrollX + 20) + 'px';
-        tooltip.style.top = (info.el.getBoundingClientRect().top + window.scrollY + 20) + 'px';
-      });
-
-      info.el.addEventListener('mouseleave', function() {
-        tooltip.style.display = 'none';
-      });
-    }
-  });
-
-  calendar.render();
-});
-
-      </script> -->
       <script>
         document.addEventListener('DOMContentLoaded', function () {
   var calendarEl = document.getElementById('calendar');
@@ -458,12 +448,27 @@
   // Bookings data (passed from server-side)
   var bookings = JSON.parse('<%- bookings %>');
   var retainedRooms = JSON.parse('<%- retainedRooms %>');
-  console.log("🚀 ~ document.addEventListener ~ bookings:", bookings);
-  console.log("🚀 ~ document.addEventListener ~ retainedRooms:", retainedRooms);
+  const isPartial = b => b.is_part_payment || b.status === 'part-payment';
+  // Lagos is UTC+1 year-round. Use the hotel handover time for status only.
+  function handover(value) {
+    const instant = Date.parse(value);
+    if (!Number.isFinite(instant)) return NaN;
+    const day = new Date(instant + 3600000).toISOString().slice(0, 10);
+    return Date.parse(day + 'T11:59:00+01:00');
+  }
+  for (const booking of bookings) {
+    booking.arrival = handover(booking.start);
+    booking.departure = handover(booking.end);
+  }
+  function bookingState(b, now) {
+    if (isPartial(b)) return 'partial';
+    if (b.checked_out || b.departure <= now) return 'ended';
+    return b.arrival <= now || (b.checked_in && b.arrival - now <= (11 * 60 + 59) * 60000) ? 'ongoing' : 'upcoming';
+  }
 
   // Calculate stats
   var confirmedCount = bookings.filter(b => !b.is_part_payment && b.status === 'success').length;
-  var partialCount = bookings.filter(b => b.is_part_payment || b.status === 'part-payment').length;
+  var partialCount = bookings.filter(isPartial).length;
   var retainedCount = retainedRooms.length;
   var totalCount = bookings.length + retainedRooms.length;
 
@@ -473,27 +478,15 @@
   document.getElementById('retainedCount').textContent = retainedCount;
   document.getElementById('totalCount').textContent = totalCount;
 
-  // Format bookings for FullCalendar events
-  var events = bookings.map(booking => {
-    // Determine color based on booking status
-    let backgroundColor = '#1c2830'; // Default color
-    let borderColor = '#1c2830';
-
-    if (booking.status === 'part-payment' || booking.is_part_payment) {
-      backgroundColor = '#FFA500'; // Orange for part payment
-      borderColor = '#FFA500';
-    } else if (booking.status === 'success') {
-      backgroundColor = '#1c2830'; // Gold for confirmed
-      borderColor = '#1c2830';
-    }
-
+  function bookingEvent(booking, state) {
+    const color = 'var(--stay-' + state + ')';
     return {
-      title: booking.guest_name + ' - ' + booking.room_name + ' - ' + booking.night + ' - ' + booking.checked_in_by,
+      title: [booking.room_number, booking.guest_name, booking.room_name].filter(Boolean).join(' · '),
       start: booking.start,
       end: booking.end,
-      backgroundColor: backgroundColor,
-      borderColor: borderColor,
-      textColor: '#fff',
+      backgroundColor: color,
+      borderColor: color,
+      textColor: state === 'partial' ? '#302400' : '#fff',
       extendedProps: {
         type: 'booking',
         referenceId: booking.reference_id,
@@ -506,7 +499,7 @@
         amount: (booking.amount / 100).toFixed(2),
         amountPaid: booking.amount_paid ? (booking.amount_paid / 100).toFixed(2) : (booking.amount / 100).toFixed(2),
         balance: booking.balance ? (booking.balance / 100).toFixed(2) : '0.00',
-        isPartPayment: booking.is_part_payment || false,
+        isPartPayment: isPartial(booking),
         nights: booking.night,
         checkedInBy: booking.checked_in_by,
         status: booking.status,
@@ -514,7 +507,7 @@
         end:booking.end
       }
     };
-  });
+  }
 
   // Add retained rooms to events
   var retainedEvents = retainedRooms.map(room => {
@@ -522,8 +515,8 @@
       title: 'RETAINED - ' + room.room_number + (room.retention_reason ? ' (' + room.retention_reason + ')' : ''),
       start: room.retained_from,
       end: room.retained_to,
-      backgroundColor: '#808080', // Grey for retained
-      borderColor: '#808080',
+      backgroundColor: 'var(--stay-retained)',
+      borderColor: 'var(--stay-retained)',
       textColor: '#fff',
       extendedProps: {
         type: 'retention',
@@ -536,18 +529,24 @@
     };
   });
 
-  // Combine all events
-  events = events.concat(retainedEvents);
-
-  // Initialize FullCalendar
-  var calendar = new FullCalendar.Calendar(calendarEl, {
-    initialView: 'dayGridMonth',
+  const narrow = window.matchMedia('(max-width: 767px)');
+  const statesAt = now => bookings.map(b => bookingState(b, now));
+  let states = statesAt(Date.now());
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    initialView: narrow.matches ? 'listWeek' : 'dayGridMonth',
+    height: 'auto',
+    eventDisplay: 'block',
+    dayMaxEvents: 3,
+    displayEventTime: false,
+    buttonText: { list: 'List' },
     headerToolbar: {
       left: 'prev,next today',
       center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay'
+      right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
     },
-    events: events,
+    events: function(range, success) {
+      success(bookings.map((b, i) => bookingEvent(b, states[i])).concat(retainedEvents));
+    },
     eventClick: function (info) {
       // Populate modal with event details
       var modalContent = '';
@@ -602,7 +601,7 @@
         // Show booking details
         modalTitle = 'Booking Details';
         var partPaymentBadge = info.event.extendedProps.isPartPayment
-          ? '<span class="badge badge-warning" style="background-color: #FFA500; font-size: 14px; padding: 6px 12px;">PART PAYMENT</span>'
+          ? '<span class="badge badge-warning" style="background-color: var(--stay-partial); color: #302400; font-size: 14px; padding: 6px 12px;">PART PAYMENT</span>'
           : '<span class="badge badge-success" style="font-size: 14px; padding: 6px 12px;">CONFIRMED</span>';
 
         var paymentDetails = '';
@@ -610,10 +609,10 @@
           var percentPaid = ((Number(info.event.extendedProps.amountPaid) / Number(info.event.extendedProps.amount)) * 100).toFixed(0);
           paymentDetails = `
             <div class="col-md-12">
-              <div class="alert alert-warning" style="border-left: 4px solid #FFA500;">
+              <div class="alert alert-warning" style="border-left: 4px solid var(--stay-partial); color: #302400;">
                 <h6><i class="fas fa-exclamation-triangle"></i> Payment Status</h6>
                 <div class="progress mb-2" style="height: 25px;">
-                  <div class="progress-bar" role="progressbar" style="width: ${percentPaid}%; background-color: #FFA500;"
+                  <div class="progress-bar" role="progressbar" style="width: ${percentPaid}%; background-color: var(--stay-partial); color: #302400;"
                        aria-valuenow="${percentPaid}" aria-valuemin="0" aria-valuemax="100">
                     ${percentPaid}% Paid
                   </div>
@@ -732,6 +731,13 @@
   });
 
   calendar.render();
+  setInterval(() => {
+    const next = statesAt(Date.now());
+    if (next.some((state, i) => state !== states[i])) {
+      states = next;
+      calendar.refetchEvents();
+    }
+  }, 60000);
 });
 
 // Room Transfer functionality for Calendar

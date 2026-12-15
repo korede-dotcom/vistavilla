@@ -10,6 +10,7 @@ function metadata(){
  request_id:req?req.auditId:null,method:req?req.method:null,path:req?req.auditPath:null};
 }
 function cleanFields(fields){return (fields||[]).filter(field=>!['password','token','jwtToken','reset_token'].some(secret=>String(field).toLowerCase().includes(secret.toLowerCase())));}
+let push;
 exports.middleware=(req,res,next)=>context.run(req,()=>{
  req.auditId=randomUUID();req.auditPath=(req.originalUrl||req.path||'').split('?')[0].slice(0,255);let rejected=false;
  const json=res.json;
@@ -17,16 +18,29 @@ exports.middleware=(req,res,next)=>context.run(req,()=>{
  res.once('finish',()=>{
   // Query strings, request bodies, cookies and secrets are intentionally excluded.
   const actor=metadata();
+  if(push && req.user?.roleName==='hotel receptionist'){
+   Promise.resolve().then(()=>{
+    const message=push.activity(req,rejected||res.statusCode>=400);
+    if(message)return push.deliver(message);
+   }).catch(()=>console.warn('Reception notifications unavailable'));
+  }
   Log.create({...actor,description:words.requestDescription(req.method,req.auditPath,rejected||res.statusCode>=400),action:req.method==='GET'?'view':'request',resource:'HTTP',outcome:rejected||res.statusCode>=400?'failed':String(res.statusCode),fields:[]})
    .catch(error=>console.error('Activity request log failed:',error.message));
  });
  next();
 });
-exports.install=db=>{
+exports.install=(db,notifications)=>{
+ push=notifications;
  if(db.vistavillaAuditInstalled)return;
  db.vistavillaAuditInstalled=true;
  async function record(action,model,id,fields,options,data={}){
-  if(model==='activity_log')return;
+  if(['activity_log','push_key','push_device'].includes(model))return;
+  const req=context.getStore();
+  if(req?.user?.roleName==='hotel receptionist'){
+   const remember=()=>{(req.receptionChanges ||= []).push({action,resource:model});};
+   if(options.transaction)options.transaction.afterCommit(remember);
+   else remember();
+  }
   const bookingModel=db.models&&db.models.hotelbooking;
   if(['booking_revision','stay_extension'].includes(model)&&data.booking_id&&!data.guest_name&&bookingModel&&typeof bookingModel.findByPk==='function'){
    const booking=await bookingModel.findByPk(data.booking_id,{attributes:['guest_name','room_number','reference_id'],transaction:options.transaction,raw:true});

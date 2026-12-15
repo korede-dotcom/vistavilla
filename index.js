@@ -27,7 +27,7 @@ app.use(cors());
 const databaseReady = (async () => {
   await connectDB.authenticate().then(async () => {
     await require('./config/ensureStartupSchema')(connectDB);
-    require('./middleware/activityAudit').install(connectDB);
+    require('./middleware/activityAudit').install(connectDB, require('./services/receptionPush'));
     console.log('DB connected; application schema ready.');
 
     // Seed payment modes if necessary

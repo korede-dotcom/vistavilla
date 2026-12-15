@@ -24,3 +24,16 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')));
   }
 });
+
+self.addEventListener('push', event => {
+  const message = event.data ? event.data.json() : {};
+  event.waitUntil(self.registration.showNotification(message.title || 'Reception activity', {
+    body: message.body || 'Open Activity Logs for details.',
+    icon: '/images/vistavilla-app-192.png',
+    tag: message.tag
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/portal/activity-logs'));
+});
