@@ -38,6 +38,7 @@ exports.install=(db,notifications)=>{
  async function record(action,model,id,fields,options,data={},previous={}){
   if(['activity_log','push_key','push_device','reception_alert'].includes(model))return;
   const req=context.getStore();
+  const eventId = options.automaticStay ? randomUUID() : req?.auditId;
   if (push && (req || options.automaticStay)) {
    const change = {
     action:action.replace(/_many$/,''), resource:model, fields,
@@ -52,7 +53,7 @@ exports.install=(db,notifications)=>{
      const title = arriving ? 'Automatic check-in' : 'Automatic checkout';
      const body = 'System checked '+(arriving?'in':'out')+' a booking for '+room+'.';
      // Delivery failures must not interrupt the scheduler or delay the next room.
-     Promise.resolve().then(()=>push.deliver({title,body,tag:randomUUID()}))
+     Promise.resolve().then(()=>push.deliver({title,body,tag:eventId}))
       .catch(()=>console.warn('Automatic stay alert unavailable'));
     } else if (req) {
      (req.receptionChanges ||= []).push(change);
@@ -69,7 +70,7 @@ exports.install=(db,notifications)=>{
   const description=model==='hotelbooking' && action==='update' && options.postponedFrom
    ? words.postponement(options.postponedFrom,data)
    : words.description(action,model,data,fields,id);
-  await Log.create({...metadata(),action,description,resource:model,record_id:id==null?null:String(id),outcome:'success',fields:cleanFields(fields)},options.transaction?{transaction:options.transaction}:{});
+  await Log.create({...metadata(),request_id:eventId || null,action,description,resource:model,record_id:id==null?null:String(id),outcome:'success',fields:cleanFields(fields)},options.transaction?{transaction:options.transaction}:{});
  }
  for(const [hook,action] of [['afterCreate','create'],['afterUpdate','update'],['afterDestroy','delete']]) {
   db.addHook(hook,async(instance,options)=>{

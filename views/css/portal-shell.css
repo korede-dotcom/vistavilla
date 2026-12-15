@@ -39,7 +39,9 @@ html[data-theme=dark] {
 #vv-read:disabled { opacity:.55 }
 #vv-events { max-height:54dvh; overflow:auto; overscroll-behavior:contain; padding:10px 16px; font-weight:400 }
 #vv-events article { padding:12px 0 12px 16px; position:relative; overflow-wrap:anywhere }
-#vv-events article+article { border-top:1px solid var(--vv-line) }
+#vv-events > a { display:block; color:var(--vv-ink)!important; text-decoration:none }
+#vv-events > a:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:3px }
+#vv-events > a+a { border-top:1px solid var(--vv-line) }
 #vv-events .unread:before { content:''; position:absolute; left:0; top:18px; width:8px; height:8px; border-radius:50%; background:#17a78d }
 #vv-events strong,#vv-events time { display:block }
 #vv-events time { font-size:12px; margin-top:4px; color:var(--vv-sub) }

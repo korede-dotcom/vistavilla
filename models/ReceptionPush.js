@@ -15,6 +15,7 @@ exports.PushDevice = db.define('push_device', {
 
 exports.ReceptionAlert = db.define('reception_alert', {
   userId: {type: DataTypes.UUID, allowNull: false},
+  eventId: DataTypes.STRING,
   title: {type: DataTypes.STRING, allowNull: false},
   body: {type: DataTypes.TEXT, allowNull: false},
   read: {type: DataTypes.BOOLEAN, defaultValue:false, allowNull:false}

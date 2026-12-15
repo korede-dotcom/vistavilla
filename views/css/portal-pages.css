@@ -193,17 +193,59 @@
   #vv-top ~ .page-wrapper .vv-stack { display:block; min-width:0!important; border-radius:0 }
   #vv-top ~ .page-wrapper .vv-stack thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   #vv-top ~ .page-wrapper .vv-stack tbody { display:block }
-  #vv-top ~ .page-wrapper .vv-stack tbody>tr { display:block; padding:12px 16px; border-bottom:6px solid var(--vv-hover) }
+  #vv-top ~ .page-wrapper .card-body:has(>.table-responsive .vv-stack:only-child),
+  #vv-top ~ .page-wrapper .booking_card:has(>.table-responsive .vv-stack) { padding:0!important }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px;
+    padding:16px; border-bottom:8px solid var(--vv-hover); align-items:start
+  }
   #vv-top ~ .page-wrapper .vv-stack tbody>tr:last-child { border:0 }
   #vv-top ~ .page-wrapper .vv-stack tbody>tr>td {
-    display:block; font-size:14px; text-align:left!important; border:0; padding:6px 0; min-width:0!important;
+    display:block; font-size:14px; text-align:left!important; border:0; padding:0; min-width:0!important;
     max-width:none!important; width:100%!important; white-space:normal!important; overflow-wrap:anywhere;
   }
-  #vv-top ~ .page-wrapper .vv-stack td[data-label]:not(:first-child)::before {
+  #vv-top ~ .page-wrapper .vv-stack td[data-label]:not(.vv-primary,.vv-serial)::before {
     content:attr(data-label); display:block; font-size:11px; line-height:1.5; font-weight:650; color:var(--vv-sub);
     margin-bottom:2px; letter-spacing:.04em; text-transform:uppercase;
   }
-  #vv-top ~ .page-wrapper .vv-stack td:first-child { font-size:16px; font-weight:600; border-bottom:1px solid var(--vv-line); padding-bottom:10px }
+  #vv-top ~ .page-wrapper .vv-stack :is(.vv-primary,.vv-wide,td[colspan],td:has(.btn-group,form)) { grid-column:1/-1 }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr>td.vv-serial { display:none }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr>td.vv-primary { font-size:16px; font-weight:600 }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr>td.vv-wide:has(button,.dropdown) { border-top:1px solid var(--vv-line); padding-top:10px }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr>td:is([data-label="Action" i],[data-label="Actions" i])::before { display:none }
+  #vv-top ~ .page-wrapper .vv-stack .btn-group { flex-wrap:wrap; gap:8px }
+  #vv-top ~ .page-wrapper .vv-stack .btn-group>.btn { margin:0; border-radius:9px!important }
+  #vv-top ~ .page-wrapper .vv-stack :is(td,small,.badge) { overflow-wrap:anywhere; white-space:normal; max-width:100% }
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr:has(>td:only-child) { grid-template-columns:1fr }
+
+  #vv-top ~ .page-wrapper .vv-stack tbody>tr>td[data-label="Retention"] + td.vv-wide:not(:has(.dropdown-menu.show)) {
+    grid-column:2; border:0; padding:0; align-self:end; text-align:right!important;
+  }
+  #vv-top ~ .page-wrapper .vv-stack .vv-primary:has(.vv-room-name) { padding-bottom:6px; border-bottom:1px solid var(--vv-line) }
+  /* Place the amount beside the guest, then group room and arrival information. */
+  #vv-top ~ .page-wrapper .vv-bookings tbody>tr { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); grid-template-areas:"guest amount" "room checkin" "stay stay" }
+  #vv-top ~ .page-wrapper .vv-bookings td.vv-primary { grid-area:guest }
+  #vv-top ~ .page-wrapper .vv-bookings td[data-label="Room"] { grid-area:room }
+  #vv-top ~ .page-wrapper .vv-bookings td[data-label="Check-in"] { grid-area:checkin }
+  #vv-top ~ .page-wrapper .vv-bookings td[data-label="Stay"] { grid-area:stay; border-top:1px solid var(--vv-line); padding-top:8px }
+  #vv-top ~ .page-wrapper .vv-bookings td[data-label="Stay"] span { display:inline-block }
+  #vv-top ~ .page-wrapper .vv-bookings td[data-label="Amount"] { grid-area:amount; text-align:right!important; font-size:16px }
+  #vv-top ~ .page-wrapper .vv-bookings tbody>tr>td[data-label="Amount"]::before { display:none }
+  .vv-bookings details { font-weight:400 }
+
+  /* Special rates have a single date interval and a compact action footer. */
+  #vv-top ~ .page-wrapper .vv-prices tbody>tr { grid-template-areas:"category status" "price duration" "dates dates" "author controls"; align-items:center; grid-template-columns:minmax(0,1fr) auto }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(2) { grid-area:category }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(3) { grid-area:price }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(4) { grid-area:dates }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(5) { grid-area:duration; text-align:right!important }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(6) { grid-area:status; text-align:right!important }
+  #vv-top ~ .page-wrapper .vv-prices td:nth-child(7) { grid-area:author }
+  #vv-top ~ .page-wrapper .vv-prices tbody>tr>td.vv-wide:nth-child(8) { grid-area:controls; border:0; padding:0 }
+  #vv-top ~ .page-wrapper .vv-prices tbody>tr>td[data-label]:not(:nth-child(7))::before { display:none }
+  #vv-top ~ .page-wrapper .vv-prices td small { margin:0; font-size:13px }
+  #vv-top ~ .page-wrapper .vv-prices .badge-info { background:var(--vv-hover)!important; color:var(--vv-sub)!important }
+  #vv-top ~ .page-wrapper .vv-prices td[colspan],#vv-top ~ .page-wrapper .vv-bookings td[colspan] { grid-column:1/-1 }
   #vv-top ~ .page-wrapper .vv-stack .table-avatar { display:flex; align-items:center; flex-wrap:wrap; white-space:normal }
   #vv-top ~ .page-wrapper .vv-stack .actions { white-space:normal; flex-wrap:wrap }
   #vv-top ~ .page-wrapper .vv-stack .dropdown-menu.show { position:static!important; transform:none!important; float:none; width:100% }
@@ -234,8 +276,19 @@
 #vv-nav a>i { margin:0!important }
 #vv-top ~ .page-wrapper .vv-sort { display:none }
 @media(max-width:767.98px) {
-  #vv-top ~ .page-wrapper .vv-sort { display:block; width:calc(100% - 32px); margin:16px auto 0 }
+  #vv-top ~ .page-wrapper .vv-sort { display:block; min-width:0!important; width:100%; text-overflow:ellipsis }
+  #vv-top ~ .page-wrapper .dataTables_length:has(.vv-sort) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px }
+  #vv-top ~ .page-wrapper .dataTables_length:has(.vv-sort) label { font-size:0; gap:0; margin:0 }
+  #vv-top ~ .page-wrapper .dataTables_length:has(.vv-sort) label select { font-size:16px; height:44px; margin:0 }
+  #vv-top ~ .page-wrapper .dataTables_length:has(.vv-sort) label:after { content:"rows"; font-size:13px; margin-left:5px }
+  #vv-top ~ .page-wrapper .dataTables_wrapper>.row:has(.vv-sort) { border-bottom:1px solid var(--vv-line) }
   #vv-top ~ .page-wrapper .dataTables_length { text-align:left }
   #vv-top ~ .page-wrapper .dataTables_length select { padding:6px 24px 6px 10px; min-height:36px }
   #vv-top ~ .page-wrapper .dataTables_wrapper>.row:has(table)>.col-sm-12 { overflow:visible }
 }
+
+.vv-price-actions { display:flex; justify-content:flex-end; gap:10px }
+#vv-top ~ .page-wrapper .vv-price-actions button { min-width:42px; height:42px; border:0 }
+#vv-top ~ .page-wrapper .vv-price-actions .btn-danger { background:#ffeaed!important; color:#b5253b!important }
+#vv-top ~ .page-wrapper .vv-price-actions .btn-warning { background:#fff0cc!important; color:#875309!important }
+.vv-prices b { color:var(--vv-accent); font-size:17px }

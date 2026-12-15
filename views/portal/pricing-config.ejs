@@ -5,39 +5,23 @@
 
 <div class="page-wrapper">
     <div class="content container-fluid">
-        <div class="page-header">
-            <div class="row align-items-center">
-                <div class="col">
-                    <div class="mt-5">
-                        <h4 class="card-title float-left mt-2">
-                            <i class="fas fa-tags" style="color: #6b6b6b;"></i> Dynamic Pricing Configuration
-                        </h4>
-                        <button class="btn btn-primary float-right veiwbutton" data-toggle="modal" data-target="#createPricingModal">
-                            <i class="fas fa-plus"></i> Add New Pricing
-                        </button>
-                    </div>
-                </div>
-            </div>
+        <div class="vv-heading">
+            <div><div class="vv-kicker">Room rates</div><h1>Special pricing</h1></div>
+            <button class="btn btn-primary" data-toggle="modal" data-target="#createPricingModal">
+                <i class="fas fa-plus"></i> Add rate
+            </button>
         </div>
-
-        <!-- Info Alert -->
-        <div class="row">
-            <div class="col-sm-12">
-                <div class="alert alert-info" style="border-left: 4px solid #6b6b6b;">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>How it works:</strong> Set special pricing for room categories during specific date ranges.
-                    The system will automatically apply these prices for bookings made within the configured dates.
-                    Prices revert to default after the end date.
-                </div>
-            </div>
-        </div>
+        <details class="mb-3">
+            <summary>How special pricing works</summary>
+            <p class="mt-2">Special rates apply to the selected room category during the dates shown. The default rate resumes after the end date.</p>
+        </details>
 
         <div class="row">
             <div class="col-sm-12">
                 <div class="card card-table">
                     <div class="card-body booking_card">
                         <div class="table-responsive">
-                            <table class="datatable vv-stack table table-stripped table table-hover table-center mb-0">
+                            <table class="<%= pricingConfigs.length ? 'datatable' : '' %> vv-stack vv-prices table table-stripped table table-hover table-center mb-0">
                                 <thead>
                                     <tr>
                                         <th>S/N</th>
@@ -56,7 +40,7 @@
                                             <td colspan="8" class="text-center">
                                                 <div class="py-5">
                                                     <i class="fas fa-tags fa-3x text-muted mb-3"></i>
-                                                    <p class="text-muted">No pricing configurations found. Click "Add New Pricing" to create one.</p>
+                                                    <p class="text-muted">No pricing configurations found. Select “Add rate” to create one.</p>
                                                 </div>
                                             </td>
                                         </tr>
@@ -70,33 +54,14 @@
                                             const isExpired = now > endDate;
                                             const duration = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
                                         %>
-                                            <tr style="<%= isCurrentlyActive ? 'background-color: #f0f9ff;' : '' %>">
+                                            <tr>
                                                 <td><%= index + 1 %></td>
-                                                <td>
-                                                    <strong style="color: #6b6b6b;">
-                                                        <i class="fas fa-bed"></i> <%= config.category_name %>
-                                                    </strong>
+                                                <td><strong><%= config.category_name %></strong></td>
+                                                <td data-order="<%= Number(config.special_price) %>">
+                                                    <b>₦<%= Number(config.special_price).toLocaleString('en-NG') %></b> / night
                                                 </td>
-                                                <td>
-                                                    <h5 class="mb-0" style="color: #28a745;">
-                                                        ₦<%= parseFloat(config.special_price).toLocaleString() %>
-                                                    </h5>
-                                                    <small class="text-muted">per night</small>
-                                                </td>
-                                                <td>
-                                                    <small>
-                                                        <i class="fas fa-calendar-alt" style="color: #6b6b6b;"></i>
-                                                        <%= new Date(config.start_date).toLocaleDateString('en-GB') %>
-                                                    </small>
-                                                    <br>
-                                                    <small>
-                                                        <i class="fas fa-arrow-down"></i>
-                                                    </small>
-                                                    <br>
-                                                    <small>
-                                                        <i class="fas fa-calendar-alt" style="color: #dc3545;"></i>
-                                                        <%= new Date(config.end_date).toLocaleDateString('en-GB') %>
-                                                    </small>
+                                                <td data-order="<%= +startDate %>">
+                                                    <%= startDate.toLocaleDateString('en-GB') %> → <%= endDate.toLocaleDateString('en-GB') %>
                                                 </td>
                                                 <td>
                                                     <span class="badge badge-info">
@@ -128,13 +93,13 @@
                                                     </small>
                                                 </td>
                                                 <td class="text-right">
-                                                    <div class="btn-group">
+                                                    <div class="vv-price-actions">
                                                         <% if (config.is_active && !isExpired) { %>
-                                                            <button class="btn btn-sm btn-warning" onclick="deactivatePricing(<%= config._id %>)" title="Deactivate">
+                                                            <button class="btn btn-sm btn-warning" onclick="deactivatePricing(<%= config._id %>)" aria-label="Deactivate pricing" title="Deactivate">
                                                                 <i class="fas fa-pause"></i>
                                                             </button>
                                                         <% } %>
-                                                        <button class="btn btn-sm btn-danger" onclick="deletePricing(<%= config._id %>)" title="Delete">
+                                                        <button class="btn btn-sm btn-danger" onclick="deletePricing(<%= config._id %>)" aria-label="Delete pricing" title="Delete">
                                                             <i class="fas fa-trash"></i>
                                                         </button>
                                                     </div>

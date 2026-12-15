@@ -103,7 +103,10 @@
         time.dateTime = item.createdAt;
         time.textContent = format.format(new Date(item.createdAt));
         row.append(title,item.body,time);
-        events.append(row);
+        const link = document.createElement('a');
+        link.href = '/portal/reception-push/open/' + item.id;
+        link.append(row);
+        events.append(link);
       }
       if (navigator.setAppBadge) {
         const update = unread ? navigator.setAppBadge(unread) : navigator.clearAppBadge();
@@ -127,6 +130,7 @@
   };
   refresh();
   const sync = () => { if (!document.hidden) refresh(); };
+  window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
   setInterval(sync,30000);
   document.addEventListener('visibilitychange',sync);
   navigator.serviceWorker?.addEventListener('message',event=>{

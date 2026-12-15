@@ -13,7 +13,11 @@ const removed=[];
 const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/example',
   keys:{auth:randomBytes(16).toString('base64url'),p256dh:createECDH('prime256v1').generateKeys().toString('base64url')}};
 stub('../models/ReceptionPush',{
-  ReceptionAlert:{bulkCreate:async rows=>assert.deepEqual(rows.map(row=>row.userId),[1,4,9]),
+  ReceptionAlert:{bulkCreate:async rows=>{
+    assert.deepEqual(rows.map(row=>row.userId),[1,4,9]);
+    assert.ok(rows.every(row=>row.eventId==='booking-event'));
+    return rows.map(row=>({...row,id:row.userId+100}));
+  },
     count:async({where})=>where.userId+1},
   PushKey:{findOrCreate:async ({defaults})=>[defaults]},
   PushDevice:{findAll:async()=>[1,4,7,8,9].map(id=>({id,userId:id,subscription:{...subscription,endpoint:subscription.endpoint+id}})),
@@ -33,10 +37,11 @@ test('sends encrypted requests only to active managers and CEO, removes invalid 
     const request=webpush.generateRequestDetails(sub,payload,options);
     assert.ok(request.headers.Authorization);
     assert.equal(JSON.parse(payload).unread,Number(sub.endpoint.slice(-1))+1);
+    assert.equal(JSON.parse(payload).alertId,Number(sub.endpoint.slice(-1))+100);
     sent.push(sub.endpoint.slice(-1));
     if(sub.endpoint.endsWith('9'))throw {statusCode:410};
   });
-  await push.deliver({title:'New booking'});
+  await push.deliver({title:'New booking',tag:'booking-event'});
   assert.deepEqual(sent.sort(),['1','4','9']);
   assert.deepEqual(removed.sort(),[7,8,9]);
 });
@@ -63,16 +68,18 @@ test('one notification for committed receptionist booking and its payment, no gu
   assert.equal(push.activity({...req,method:'GET',receptionChanges:[]},false),undefined);
   assert.equal(push.activity({...req,user:{roleName:'ceo',name:'Director'}},false).title,'New booking');
 });
-test('notification tap opens only the portal activity log',async()=>{
-  const handlers={};let target,shown;
+test('notification tap links to the saved alert with a fallback for test alerts',async()=>{
+  const handlers={};let target,shown,data;
   vm.runInNewContext(fs.readFileSync('views/sw.js','utf8'),{self:{
     addEventListener:(key,fn)=>handlers[key]=fn,
-    registration:{showNotification:title=>shown=title},clients:{openWindow:path=>target=path}
+    registration:{showNotification:(title,opts)=>{shown=title;data=opts.data;}},clients:{openWindow:path=>target=path}
   }});
-  handlers.push({data:{json:()=>({title:'New booking'})},waitUntil(){}});
+  handlers.push({data:{json:()=>({title:'New booking',alertId:12})},waitUntil(){}});
   handlers.notificationclick({notification:{close(){}},waitUntil(){}});
   assert.equal(shown,'New booking');
   assert.equal(target,'/portal/activity-logs');
+  handlers.notificationclick({notification:{data,close(){}},waitUntil(){}});
+  assert.equal(target,'/portal/reception-push/open/12');
 });
 test('alerts require opt-in, support denial, and can be disabled on this device',async()=>{
   const button={}, testButton={}, feedback={}, calls=[];
@@ -164,4 +171,32 @@ test('service worker updates the home screen badge on reception pushes',async()=
   handlers.push({data:{json:()=>({unread:7})},waitUntil:p=>promises.push(p)});
   await Promise.all(promises);
   assert.equal(count,7);
+});
+test('opening alerts scopes reads to the recipient and resolves only the matching event',async()=>{
+  stub('../middleware/checkAuthCookie',(req,res,next)=>next());
+  const router=require('../routes/ReceptionPush');
+  const {ReceptionAlert}=require('../models/ReceptionPush');
+  const reads=[];
+  ReceptionAlert.findOne=async({where})=>{
+    assert.equal(where.userId,4);
+    return where.id===9 ? null : {eventId:where.id===8 ? null : 'event-'+where.id};
+  };
+  ReceptionAlert.update=async(values,{where})=>reads.push(where);
+  require('../models/ActivityLog').findAll=async({where})=>{
+    if(where.request_id==='event-5') return [{resource:'hotelbooking',record_id:'73'}];
+    assert.equal(where.request_id,'event-6');
+    return [{resource:'Drink',record_id:'21'}];
+  };
+  stub('../models/HotelBooking',{findAll:async({where})=>{
+    assert.deepEqual(where.id,[73]);
+    return [{reference_id:'ABC&1'}];
+  }});
+  const open=id=>new Promise((resolve,reject)=>router.handle({
+    method:'GET',url:'/open/'+id,user:{_id:4,roleName:'ceo'}
+  },{set(){},sendStatus:resolve,redirect:resolve,render:(_,data)=>resolve(data.logs)},reject));
+  assert.equal(await open(9),404);
+  assert.equal(await open(5),'/portal/check-in?key=ABC%261');
+  assert.deepEqual(await open(6),[{resource:'Drink',record_id:'21'}]);
+  assert.deepEqual(await open(8),[]);
+  assert.deepEqual(reads,[5,6,8].map(id=>({id,userId:4})));
 });

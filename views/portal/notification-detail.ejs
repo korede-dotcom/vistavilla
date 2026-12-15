@@ -1,0 +1,24 @@
+<%- include('partial/header',{title:'Notification details - Vistavilla Apartments',email,roleName}) %>
+<%- include('partial/sidebar',{name}) %>
+<div class="page-wrapper"><main class="content container-fluid">
+  <div class="vv-heading"><div>
+    <div class="vv-kicker">Notification details</div>
+    <h1><%= alert.title %></h1>
+  </div></div>
+  <section class="card"><div class="card-body" style="overflow-wrap:anywhere">
+    <time class="text-muted"><%= new Date(alert.createdAt).toLocaleString('en-GB',{timeZone:'Africa/Lagos'}) %> WAT</time>
+    <p class="mt-2"><%= alert.body %></p>
+    <% for (const booking of bookings) { if (booking.reference_id) { %>
+      <a class="btn btn-primary mb-2" href="<%= bookingUrl(booking) %>">Room <%= booking.room_number %> · <%= booking.reference_id %></a>
+    <% } } %>
+    <% for (const log of logs) { %>
+      <div class="border-top py-3">
+        <strong><%= log.description || log.action %></strong>
+        <div class="text-muted"><%= log.actor_name %> · <%= log.resource %><%= log.record_id ? ' #' + log.record_id : '' %></div>
+      </div>
+    <% } %>
+    <% if (!logs.length) { %><p class="text-muted">Only the saved summary is available for this alert.</p><% } %>
+    <a href="/portal/activity-logs">View all activity</a>
+  </div></section>
+</main></div>
+<%- include('partial/footer') %>

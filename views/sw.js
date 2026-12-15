@@ -38,10 +38,14 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification(message.title || 'Activity alerts', {
     body: message.body || 'Open Activity Logs for details.',
     icon: '/images/vistavilla-app-192.png',
-    tag: message.tag
+    tag: message.tag,
+    data: {alertId:message.alertId}
   }));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow('/portal/activity-logs'));
+  const id = event.notification.data?.alertId;
+  const path = Number.isSafeInteger(id) && id > 0
+    ? '/portal/reception-push/open/' + id : '/portal/activity-logs';
+  event.waitUntil(self.clients.openWindow(path));
 });

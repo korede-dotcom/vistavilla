@@ -60,10 +60,12 @@ async function testDevice(where) {
 async function deliver(message) {
   const users = await User.findAll({where:{status:true,role_id:[1,4]},attributes:['_id','role_id','status']});
   const allowed = new Set(users.filter(authorized).map(user=>user._id));
+  const alertIds = new Map();
   if (allowed.size) {
-    await ReceptionAlert.bulkCreate([...allowed].map(userId=>({
-      userId, title:message.title, body:message.body
-    })), {hooks:false});
+    const alerts = await ReceptionAlert.bulkCreate([...allowed].map(userId=>({
+      userId, eventId:message.tag, title:message.title, body:message.body
+    })), {hooks:false,returning:true});
+    for (const alert of alerts) alertIds.set(alert.userId,alert.id);
   }
   const devices = await PushDevice.findAll();
   const counts = new Map();
@@ -74,7 +76,7 @@ async function deliver(message) {
       if (!counts.has(device.userId)) {
         counts.set(device.userId, ReceptionAlert.count({where:{userId:device.userId,read:false}}));
       }
-      await send(device.subscription,{...message,unread:await counts.get(device.userId)},3600);
+      await send(device.subscription,{...message,alertId:alertIds.get(device.userId),unread:await counts.get(device.userId)},3600);
     } catch (error) {
       if ([404,410].includes(error.statusCode)) return remove();
       console.warn('Reception notification delivery failed', error.statusCode || 'network error');

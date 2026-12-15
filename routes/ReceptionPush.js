@@ -22,6 +22,30 @@ router.get('/inbox', handle(async (req,res) => {
   const unread = await ReceptionAlert.count({where:{...where,read:false}});
   res.json({items,unread});
 }));
+router.get('/open/:id', handle(async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(404);
+  const where = {id,userId:req.user._id};
+  const alert = await ReceptionAlert.findOne({where});
+  if (!alert) return res.sendStatus(404);
+
+  // Older alerts have no reliable association. Never guess from title or time.
+  const logs = alert.eventId ? await require('../models/ActivityLog').findAll({
+    where:{request_id:alert.eventId,resource:{[Op.ne]:'HTTP'}},
+    order:[['id','ASC']]
+  }) : [];
+  const ids = [...new Set(logs.filter(log=>log.resource==='hotelbooking')
+    .map(log=>Number(log.record_id)).filter(n=>Number.isSafeInteger(n) && n>0))];
+  const bookings = ids.length ? await require('../models/HotelBooking').findAll({
+    where:{id:ids},attributes:['reference_id','room_number']
+  }) : [];
+  if (!alert.read) await ReceptionAlert.update({read:true},{where,hooks:false});
+  const bookingUrl = booking => '/portal/check-in?key=' + encodeURIComponent(booking.reference_id);
+  if (ids.length===1 && bookings[0]?.reference_id) return res.redirect(bookingUrl(bookings[0]));
+  const {name,email,roleName} = req.user;
+  res.render(require('path').join(__dirname,'../views/portal/notification-detail.ejs'),
+    {name,email,roleName,alert,logs,bookings,bookingUrl});
+}));
 router.post('/read', handle(async (req,res) => {
   const through = req.body?.through;
   if (!Number.isSafeInteger(through) || through < 1) return res.sendStatus(400);

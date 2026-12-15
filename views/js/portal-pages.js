@@ -3,9 +3,16 @@
   // Keep mobile field labels aligned with the rendered columns, including role-specific actions.
   function labelRows(table) {
     const headers = Array.from(table.tHead?.rows[0]?.cells || [], cell => cell.textContent.trim());
+    const numbered = /^s\s*\/\s*n$/i.test(headers[0]);
     for (const row of table.tBodies[0]?.rows || []) {
       for (const cell of row.cells) {
-        if (cell.colSpan === 1 && !cell.dataset.label) cell.dataset.label = headers[cell.cellIndex] || '';
+        if (cell.colSpan > 1) continue;
+        const index = cell.cellIndex;
+        const label = headers[index] || '';
+        if (!cell.dataset.label) cell.dataset.label = label;
+        if (numbered && index === 0) cell.classList.add('vv-serial');
+        if (index === (numbered ? 1 : 0)) cell.classList.add('vv-primary');
+        if (/^(actions?|activity|description|reason|address|notes|contact|email|payment log \/ receipt|customer \/ booking)$/i.test(label)) cell.classList.add('vv-wide');
       }
     }
   }
@@ -35,6 +42,11 @@
       api.order([Number(index),order]).draw();
     };
     select.options[0].disabled = true;
-    api.table().container().prepend(select);
+    const wrapper = api.table().container();
+    const length = wrapper.querySelector('.dataTables_length');
+    if (length) {
+      length.querySelector('select').setAttribute('aria-label','Rows per page');
+      length.prepend(select);
+    } else wrapper.prepend(select);
   });
 })();
