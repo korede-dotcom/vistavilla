@@ -12,6 +12,19 @@
     <small>Enable on each private device. Notifications stay on after sign-out.</small></div>
     <button type="button" id="reception-alerts" class="btn btn-secondary" disabled>Enable alerts</button>
   </section>
+  <details class="mail-panel">
+    <summary>Hotel reminders · Lagos time</summary>
+    <p>Everyone gets a notice when all rooms are booked for tonight. The bell keeps reminders even when phone alerts are off.</p>
+    <% if (['hotel receptionist','ceo','hotelmanager'].includes(roleName)) { %>
+      <p>Check today’s departures from 8 am and tomorrow’s from 4 pm. Checkout is at 11:59 am.</p>
+      <p>From 9 am, check outstanding balances, refundable caution fees, room holds and same-day cleaning. Verify live records before taking payment or returning money.</p>
+      <% if (roleName==='hotel receptionist') { %>
+        <p>At 10 am, 11 am and noon, follow up on enquiries if rooms are available and no new bookings have been recorded today.</p>
+      <% } else { %>
+        <p>From the 27th through the 30th, check payroll and record payments in Expenses under Salaries. A salary entry this month stops these reminders.</p>
+      <% } %>
+    <% } %>
+  </details>
   <div class="mail-panel" id="threads">Loading conversations…</div>
 </section>
 <section id="mail-room" hidden>
@@ -49,6 +62,6 @@
 </section>
 <p id="mail-error" role="alert"></p>
 </main></div>
-<script defer src="/js/reception-alerts.js?v=4"></script>
+<script defer src="/js/reception-alerts.js?v=6"></script>
 <script defer src="/js/staff-messages.js?v=1"></script>
 <%- include('partial/footer') %>

@@ -85,6 +85,7 @@ test('notification tap links to the saved alert with a fallback for test alerts'
 test('alerts require opt-in, support denial, and can be disabled on this device',async()=>{
   const button={}, testButton={}, feedback={}, calls=[];
   const key=webpush.generateVAPIDKeys().publicKey;
+  let message, testId;
   let permission='denied';
   const registration={pushManager:{
     getSubscription:async()=>null,
@@ -96,9 +97,11 @@ test('alerts require opt-in, support denial, and can be disabled on this device'
   await vm.runInNewContext(fs.readFileSync('views/js/reception-alerts.js','utf8'),{
     document:{getElementById:id=>id==='reception-alerts'?button:id==='test-reception-alerts'?testButton:feedback},
     window:{isSecureContext:true,Notification:{},PushManager:{}},
-    navigator:{serviceWorker:{register:async()=>registration,ready:Promise.resolve(registration)}},
+    crypto:require('crypto').webcrypto,setTimeout,clearTimeout,
+    navigator:{serviceWorker:{addEventListener:(_,fn)=>{message=fn;},register:async()=>registration,ready:Promise.resolve(registration)}},
     Notification:{requestPermission:async()=>permission},atob,
-    fetch:async url=>{
+    fetch:async (url,options)=>{
+      if(url.endsWith("/test")) testId=JSON.parse(options.body).testId;
       calls.push(url);
       return {ok:true,json:async()=>({publicKey:key,enabled:true,accepted:true})};
     }
@@ -113,6 +116,11 @@ test('alerts require opt-in, support denial, and can be disabled on this device'
   assert.equal(testButton.disabled,false);
   await testButton.onclick();
   assert.match(feedback.textContent,/Test sent/);
+  assert.match(testId,/^[a-f0-9]{32}$/);
+  message({data:{type:'push-test',testId:'other',displayed:true}});
+  assert.match(feedback.textContent,/Waiting/);
+  message({data:{type:'push-test',testId,displayed:true}});
+  assert.match(feedback.textContent,/reached this browser/);
   await button.onclick();
   assert.deepEqual(calls,['/portal/reception-push','/portal/reception-push/enable','/portal/reception-push/test','/portal/reception-push/disable','unsubscribe']);
 });
@@ -228,7 +236,11 @@ test('staff chat push reaches recipient devices only and does not expose message
   const {Op}=require('sequelize');
   t.mock.method(ReceptionAlert,'count',async({where})=>{
     assert.equal(where.userId,7);
-    assert.equal(where.threadId[Op.ne],null);
+    assert.equal(where[Op.or][0].threadId[Op.ne],null);
+    assert.equal(where[Op.or][1].eventId[Op.like],'ops:all:%');
+    assert.equal(where[Op.or].length,4);
+    assert.equal(where[Op.or][2].eventId[Op.like],'ops:desk:%');
+    assert.equal(where[Op.or][3].eventId[Op.like],'ops:reception:%');
     return 3;
   });
   t.mock.method(webpush,'sendNotification',async(sub,payload)=>sent.push([sub.endpoint,JSON.parse(payload)]));
@@ -246,7 +258,9 @@ test('staff bell and read actions exclude management activity even after a role 
   let checks=0;
   const scope=({where})=>{
     assert.equal(where.userId,7);
-    assert.equal(where.threadId[Op.ne],null);
+    assert.equal(where[Op.or][0].threadId[Op.ne],null);
+    assert.equal(where[Op.or][1].eventId[Op.like],'ops:all:%');
+    assert.equal(where[Op.or].length,2);
     checks++;
   };
   t.mock.method(ReceptionAlert,'findAll',async opts=>{scope(opts);return [];});
@@ -289,4 +303,80 @@ test('a saved subscription with an old server key is replaced only on opt-in',as
   await button.onclick();
   assert.deepEqual(calls.slice(1),['unsubscribe','subscribe','/portal/reception-push/enable']);
   assert.equal(button.textContent,'Disable alerts');
+});
+
+test('Samsung Internet subscribes directly on tap and sends browser keys even when JSON omits them',async()=>{
+  const button={}, feedback={};
+  const publicKey=webpush.generateVAPIDKeys().publicKey;
+  let subscribed=false, saved;
+  const pushManager={
+    getSubscription:async()=>null,
+    subscribe:async()=>{
+      subscribed=true;
+      return {endpoint:subscription.endpoint,toJSON:()=>({endpoint:subscription.endpoint}),
+        getKey:name=>Buffer.from(subscription.keys[name],'base64url')};
+    }
+  };
+  await vm.runInNewContext(fs.readFileSync('views/js/reception-alerts.js','utf8'),{
+    document:{getElementById:id=>id==='reception-alerts'?button:id==='reception-feedback'?feedback:null},
+    window:{isSecureContext:true,Notification:{},PushManager:{}},
+    navigator:{userAgent:'SamsungBrowser/29.0',serviceWorker:{register:async()=>({pushManager}),ready:Promise.resolve()}},
+    Notification:{permission:'default'},atob,btoa,URL,
+    fetch:async(url,options)=>{
+      if(options.body) {
+        saved=JSON.parse(options.body);
+        return {ok:false,status:400};
+      }
+      return {ok:true,json:async()=>({publicKey})};
+    }
+  });
+  const click=button.onclick();
+  assert.equal(subscribed,true);
+  await click;
+  assert.deepEqual(saved,subscription);
+  assert.match(feedback.textContent,/fcm.googleapis.com \(HTTP 400\)/);
+  assert.ok(!feedback.textContent.includes('/fcm/send'));
+  assert.equal(button.disabled,false);
+});
+
+test('the worker reports whether the browser accepted the test display request',async()=>{
+  for (const displayed of [true,false]) {
+    const handlers={}, work=[], reports=[];
+    const testId='a'.repeat(32);
+    vm.runInNewContext(fs.readFileSync('views/sw.js','utf8'),{
+      self:{addEventListener:(name,fn)=>{handlers[name]=fn;},
+        clients:{matchAll:async()=>[{postMessage:data=>reports.push({...data})}]},
+        registration:{showNotification:async()=>{if(!displayed) throw Error('blocked');}}}
+    });
+    handlers.push({data:{json:()=>({testId})},waitUntil:p=>work.push(p)});
+    await Promise.allSettled(work);
+    assert.deepEqual(reports,[{type:'push-test',testId,displayed}]);
+  }
+});
+
+test('room details stay in the inbox and the push opens the recipient’s reminder',async t=>{
+  const sent=[];
+  t.mock.method(webpush,'sendNotification',async(sub,payload)=>sent.push(JSON.parse(payload)));
+  await push.notifyReminder([{userId:7,id:412}],[{_id:7,role_id:7}],{
+    eventId:'ops:desk:2026-12-27:balance',title:'Outstanding part payments',body:'Rooms: 104, 105'
+  });
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].alertId,412);
+  assert.doesNotMatch(JSON.stringify(sent),/104|105/);
+});
+
+test('a receptionist can open a balance reminder without looking up activity logs',async t=>{
+  const router=require('../routes/ReceptionPush');
+  const {ReceptionAlert}=require('../models/ReceptionPush');
+  const {Op}=require('sequelize');
+  t.mock.method(ReceptionAlert,'findOne',async({where})=>{
+    assert.equal(where.userId,7);
+    assert.equal(where[Op.or][2].eventId[Op.like],'ops:desk:%');
+    return {eventId:'ops:desk:2026-12-27:balance',read:true};
+  });
+  const view=await new Promise((resolve,reject)=>router.handle({
+    method:'GET',url:'/open/412',user:{_id:7,roleName:'hotel receptionist'}
+  },{set(){},render:(path,data)=>resolve(data)},reject));
+  assert.equal(view.action,'part-payments');
+  assert.equal(view.reminder,true);
 });

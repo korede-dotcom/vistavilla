@@ -17,8 +17,12 @@
         <div class="text-muted"><%= log.actor_name %> · <%= log.resource %><%= log.record_id ? ' #' + log.record_id : '' %></div>
       </div>
     <% } %>
+    <% if (typeof reminder !== 'undefined' && reminder) { %>
+      <% if (action) { %><a class="btn btn-primary" href="/portal/<%= action %>">Open <%= action.replace(/-/g,' ') %></a><% } %>
+    <% } else { %>
     <% if (!logs.length) { %><p class="text-muted">Only the saved summary is available for this alert.</p><% } %>
     <a href="/portal/activity-logs">View all activity</a>
+    <% } %>
   </div></section>
 </main></div>
 <%- include('partial/footer') %>

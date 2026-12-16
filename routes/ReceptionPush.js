@@ -1,14 +1,14 @@
 'use strict';
 const router = require('express').Router();
 const handle = require('express-async-handler');
+const {scope,audience}=require('../utils/reminderScope');
 const push = require('../services/receptionPush');
 const {Op} = require('sequelize');
 const {PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 
 router.use(require('../middleware/checkAuthCookie'), (req,res,next) => {
   res.set('Cache-Control','no-store');
-  req.alertScope = {userId:req.user._id};
-  if (!['ceo','hotelmanager'].includes(req.user.roleName)) req.alertScope.threadId = {[Op.ne]:null};
+  req.alertScope = {userId:req.user._id,...scope(audience(req.user))};
   if (req.method !== 'GET' && (!req.is('application/json') ||
       req.get('Sec-Fetch-Site') === 'cross-site')) return res.sendStatus(403);
   next();
@@ -25,7 +25,7 @@ router.get('/inbox', handle(async (req,res) => {
   const alerts = await ReceptionAlert.findAll({where, order:[['id','DESC']], limit:30,
     raw:true,attributes:['id','title','body','createdAt','read','eventId','threadId']});
   // Resolve the entire inbox in two queries. Keep guest information off the lock screen.
-  const events = alerts.map(a=>a.eventId).filter(Boolean);
+  const events = alerts.map(a=>a.eventId).filter(id=>id && !id.startsWith('ops:'));
   const logs = events.length ? await require('../models/ActivityLog').findAll({
     where:{request_id:events,resource:'hotelbooking'},attributes:['request_id','record_id','resource'],raw:true
   }) : [];
@@ -34,7 +34,7 @@ router.get('/inbox', handle(async (req,res) => {
     where:{id:ids},attributes:['id','reference_id','guest_name','room_number','room_name','start','end','amount'],raw:true
   }) : [];
   const items = alerts.map(({eventId,...item})=>{
-    if (!eventId) return item;
+    if (!eventId || eventId.startsWith('ops:')) return item;
     const related = bookingIds(logs.filter(log=>log.request_id===eventId));
     return {...item,stays:stays.filter(stay=>related.includes(stay.id))};
   });
@@ -49,6 +49,16 @@ router.get('/open/:id', handle(async (req,res) => {
   if (!alert) return res.sendStatus(404);
 
   if (alert.threadId) return res.redirect('/portal/messages?thread='+alert.threadId);
+  if (alert.eventId?.startsWith('ops:')) {
+    if (!alert.read) await ReceptionAlert.update({read:true},{where,hooks:false});
+    const key=alert.eventId.split(':')[3];
+    const destinations={salary:'expenses',balance:'part-payments',refund:'caution-fees',pending:'caution-fees',inspection:'caution-fees',
+      checkout:'all-booking',tomorrow:'all-booking',turnover:'all-bookings-calendar',last:'all-bookings-calendar',conflict:'all-rooms'};
+    const action=key.startsWith('quiet-') ? 'add-booking' : destinations[key];
+    const {name,email,roleName}=req.user;
+    return res.render(require('path').join(__dirname,'../views/portal/notification-detail.ejs'),
+      {name,email,roleName,alert,logs:[],bookings:[],reminder:true,action});
+  }
   // Older alerts have no reliable association. Never guess from title or time.
   const logs = alert.eventId ? await require('../models/ActivityLog').findAll({
     where:{request_id:alert.eventId,resource:{[Op.ne]:'HTTP'}},
@@ -80,7 +90,9 @@ router.post('/:action', handle(async (req,res) => {
   switch (req.params.action) {
     case 'test':
       if (req.user.roleName !== 'ceo') return res.sendStatus(403);
-      return res.json(await push.testDevice(where));
+      const testId = req.body.testId;
+      if (testId !== undefined && (typeof testId !== 'string' || !/^[a-f0-9]{32}$/.test(testId))) return res.sendStatus(400);
+      return res.json(await push.testDevice(where, testId));
     case 'enable':
       await PushDevice.upsert({...where,subscription},{hooks:false});
       break;

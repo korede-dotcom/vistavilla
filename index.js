@@ -104,6 +104,18 @@ const databaseReady = (async () => {
     await require('./config/checkoutScheduler')(cron,require('./services/releaseRooms'));
 
 
+    const reminders = require('./services/hotelReminders');
+    let checkingReminders = false;
+    async function checkReminders() {
+      if (checkingReminders) return;
+      checkingReminders = true;
+      try { await reminders.run(); }
+      catch (error) { console.error('Hotel reminders failed',error.message); }
+      finally { checkingReminders = false; }
+    }
+    cron.schedule('*/5 * * * *',checkReminders,{timezone:'Africa/Lagos'});
+    void checkReminders();
+
     const findAllPaymentModes = await PaymentMode.findAll();
     if (findAllPaymentModes.length === paymentModes.length) {
       console.log('Payment modes already seeded.');

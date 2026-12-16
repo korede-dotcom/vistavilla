@@ -35,12 +35,20 @@ self.addEventListener('push', event => {
   if (Number.isSafeInteger(message.unread) && self.navigator?.setAppBadge) {
     event.waitUntil(self.navigator.setAppBadge(message.unread).catch(() => {}));
   }
-  event.waitUntil(self.registration.showNotification(message.title || 'Activity alerts', {
+  const display = self.registration.showNotification(message.title || 'Activity alerts', {
     body: message.body || 'Open Activity Logs for details.',
     icon: '/images/vistavilla-app-192.png',
-    tag: message.tag,
+    ...(message.tag ? {tag:message.tag} : {}),
     data: {alertId:message.alertId}
-  }));
+  });
+  event.waitUntil(display);
+  if (message.testId) {
+    const report = async displayed => {
+      const pages = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      for (const page of pages) page.postMessage({type:'push-test',testId:message.testId,displayed});
+    };
+    event.waitUntil(display.then(() => report(true), () => report(false)));
+  }
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

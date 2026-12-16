@@ -4,7 +4,7 @@ const {createHash, ECDH} = require('crypto');
 const {PushKey, PushDevice, ReceptionAlert} = require('../models/ReceptionPush');
 const User = require('../models/User');
 const role = require('../utils/userRole');
-const {Op}=require('sequelize');
+const {scope,audience}=require('../utils/reminderScope');
 const authorized = user => user && user.status && ['ceo','hotelmanager'].includes(role(user));
 const deviceId = endpoint => createHash('sha256').update(endpoint).digest('hex');
 
@@ -44,17 +44,17 @@ async function send(subscription, message, TTL) {
   return webpush.sendNotification(subscription, JSON.stringify(message), options);
 }
 
-async function testDevice(where) {
+async function testDevice(where, testId) {
   const device = await PushDevice.findOne({where});
   if (!device) return {enabled:false};
   try {
     await send(device.subscription, {
-      title:'Vistavilla test notification',
+      testId, title:'Vistavilla test notification',
       body:'Activity alerts are working on this device.'
     }, 60);
     return {enabled:true, accepted:true};
   } catch (error) {
-    if (![404,410].includes(error.statusCode)) return {enabled:true, accepted:false};
+    if (![404,410].includes(error.statusCode)) return {enabled:true, accepted:false, status:error.statusCode};
     await PushDevice.destroy({where,hooks:false});
     return {enabled:false};
   }
@@ -78,10 +78,16 @@ async function notifyChat(alerts, sender) {
   const recipients=new Map(alerts.map(row=>[row.userId,row.id]));
   const active=await User.findAll({where:{_id:[...recipients.keys()],status:true},attributes:['_id','role_id','status']});
   const allowed=new Map(active.filter(u=>u.status && recipients.has(u._id)).map(u=>[u._id,recipients.get(u._id)]));
-  const staffOnly=new Set(active.filter(u=>!authorized(u)).map(u=>u._id));
-  await notify(allowed,{title:'Vistavilla · Staff message',body:sender+' sent a message. Tap to view and reply.'},staffOnly);
+  await notify(allowed,{title:'Vistavilla · Staff message',body:sender+' sent a message. Tap to view and reply.'},active);
 }
-async function notify(alertIds,message,staffOnly=new Set()) {
+async function notifyReminder(rows,users,alert) {
+  // Keep room numbers and payment details inside the authenticated portal.
+  await notify(new Map(rows.map(r=>[r.userId,r.id])),{
+    tag:alert.eventId,title:alert.title,body:'Open Vistavilla to review this reminder.'
+  },users);
+}
+async function notify(alertIds,message,users=[]) {
+  const groups=new Map(users.map(u=>[u._id,audience(u)]));
   if (!alertIds.size) return;
   const devices = await PushDevice.findAll({where:{userId:[...alertIds.keys()]}});
   const counts = new Map();
@@ -91,7 +97,7 @@ async function notify(alertIds,message,staffOnly=new Set()) {
     try {
       if (!counts.has(device.userId)) {
         const where={userId:device.userId,read:false};
-        if(staffOnly.has(device.userId)) where.threadId={[Op.ne]:null};
+        Object.assign(where,scope(groups.get(device.userId) || 'management'));
         counts.set(device.userId, ReceptionAlert.count({where}));
       }
       await send(device.subscription,{...message,alertId:alertIds.get(device.userId),unread:await counts.get(device.userId)},3600);
@@ -101,4 +107,4 @@ async function notify(alertIds,message,staffOnly=new Set()) {
     }
   }));
 }
-module.exports = {notifyChat,authorized,deviceId,credentials,subscription,activity,deliver,testDevice};
+module.exports = {notifyReminder,notifyChat,authorized,deviceId,credentials,subscription,activity,deliver,testDevice};
