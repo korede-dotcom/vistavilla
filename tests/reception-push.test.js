@@ -36,6 +36,7 @@ test('sends encrypted requests only to active managers and CEO, preserves staff 
   t.mock.method(webpush,'sendNotification',async (sub,payload,options)=>{
     const request=webpush.generateRequestDetails(sub,payload,options);
     assert.ok(request.headers.Authorization);
+    assert.equal(request.headers.Urgency,'high');
     assert.equal(JSON.parse(payload).unread,Number(sub.endpoint.slice(-1))+1);
     assert.equal(JSON.parse(payload).alertId,Number(sub.endpoint.slice(-1))+100);
     sent.push(sub.endpoint.slice(-1));
@@ -256,4 +257,36 @@ test('staff bell and read actions exclude management activity even after a role 
   assert.deepEqual(await request('GET','/inbox'),{items:[],unread:0});
   assert.deepEqual(await request('POST','/read'),{ok:true});
   assert.equal(checks,3);
+});
+
+test('a saved subscription with an old server key is replaced only on opt-in',async()=>{
+  const button={}, feedback={}, calls=[];
+  const publicKey=webpush.generateVAPIDKeys().publicKey;
+  const old={
+    options:{applicationServerKey:new Uint8Array(65).buffer},
+    unsubscribe:async()=>calls.push('unsubscribe')
+  };
+  const pushManager={
+    getSubscription:async()=>old,
+    subscribe:async({applicationServerKey})=>{
+      assert.equal(Buffer.from(applicationServerKey).toString('base64url'),publicKey);
+      calls.push('subscribe');
+      return subscription;
+    }
+  };
+  await vm.runInNewContext(fs.readFileSync('views/js/reception-alerts.js','utf8'),{
+    document:{getElementById:id=>id==='reception-alerts'?button:id==='reception-feedback'?feedback:null},
+    window:{isSecureContext:true,Notification:{},PushManager:{}},
+    navigator:{serviceWorker:{register:async()=>({pushManager}),ready:Promise.resolve()}},
+    Notification:{permission:'granted',requestPermission:async()=>'granted'},atob,
+    fetch:async url=>{
+      calls.push(url);
+      return {ok:true,json:async()=>({publicKey,enabled:true})};
+    }
+  });
+  assert.equal(button.textContent,'Enable alerts');
+  assert.deepEqual(calls,['/portal/reception-push']);
+  await button.onclick();
+  assert.deepEqual(calls.slice(1),['unsubscribe','subscribe','/portal/reception-push/enable']);
+  assert.equal(button.textContent,'Disable alerts');
 });

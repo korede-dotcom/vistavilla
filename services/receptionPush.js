@@ -39,7 +39,9 @@ const activity = require('../utils/notificationEvent');
 
 async function send(subscription, message, TTL) {
   const vapidDetails = {subject:'https://vistavillaapartments.org', ...await credentials()};
-  return webpush.sendNotification(subscription, JSON.stringify(message), {vapidDetails,TTL,timeout:10000});
+  const options = {vapidDetails,TTL,timeout:10000};
+  if (new URL(subscription.endpoint).hostname === 'fcm.googleapis.com') options.urgency = 'high';
+  return webpush.sendNotification(subscription, JSON.stringify(message), options);
 }
 
 async function testDevice(where) {

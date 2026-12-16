@@ -26,8 +26,17 @@
     const {publicKey} = await api();
     const registration = await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
     await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/') + '='), c=>c.charCodeAt(0));
+    function stale(sub) {
+      const saved = sub.options?.applicationServerKey;
+      if (!saved) return false;
+      const bytes = new Uint8Array(saved);
+      return bytes.length !== key.length || bytes.some((value,i)=>value !== key[i]);
+    }
     let subscription = await registration.pushManager.getSubscription();
-    show(subscription && (await api('/status', subscription)).enabled);
+    show(subscription && !stale(subscription) && Notification.permission !== 'denied' &&
+      (await api('/status', subscription)).enabled);
+    if (subscription && stale(subscription)) feedback.textContent = 'Enable alerts again to refresh this device’s registration.';
     button.disabled = false;
     if (testButton) testButton.onclick = async () => {
       testButton.disabled = button.disabled = true;
@@ -65,7 +74,10 @@
             feedback.textContent = 'Allow notifications in your browser or device settings to receive alerts.';
             return;
           }
-          const key = Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/') + '='), c=>c.charCodeAt(0));
+          if (subscription && stale(subscription)) {
+            await subscription.unsubscribe();
+            subscription = null;
+          }
           subscription = subscription || await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
           show((await api('/enable',subscription)).enabled);
         }
